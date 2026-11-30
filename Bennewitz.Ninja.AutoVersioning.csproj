@@ -59,6 +59,17 @@
   <ItemGroup>
     <Compile Include="Abstractions\Versioning\**\*.cs" />
     <Compile Include="Abstractions\Hashing\**\*.cs" />
+    <!--
+      ⚠ Compatibility\ holds the netstandard2.0 shim for
+      System.Diagnostics.CodeAnalysis.NotNullAttribute, which Versioning\BuildVersion.cs annotates
+      TryGetFromFile with. It is linked for the same reason as the other two: this project compiles
+      those sources, so it needs everything they reference.
+
+      ⛔ The shim therefore lands in THIS assembly too, which befriends the test project, where the
+      BCL has its own copy — so naming the type in a test is CS0433. The file's own remarks carry
+      the measurement and the test that works around it.
+    -->
+    <Compile Include="Abstractions\Compatibility\**\*.cs" />
     <ProjectReference Include="Abstractions\Bennewitz.Ninja.AutoVersioning.Abstractions.csproj"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />

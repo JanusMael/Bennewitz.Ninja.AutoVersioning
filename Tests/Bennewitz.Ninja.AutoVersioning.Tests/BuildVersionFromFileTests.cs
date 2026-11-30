@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Bennewitz.Ninja.AutoVersioning.SourceGenerators;
 using Microsoft.CodeAnalysis;
@@ -162,6 +163,66 @@ public sealed class BuildVersionFromFileTests
         Assert.AreEqual(
             new DateTimeOffset(2026, 4, 29, 8, 45, 0, TimeSpan.Zero),
             buildVersion.BuildDateTime);
+    }
+
+    /// <summary>
+    /// Both overloads promise their <c>out</c> parameter is never null, with <c>[NotNull]</c> — a
+    /// part of the public API that only a compiler observes, so nothing else here would notice it
+    /// being dropped.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// ⛔ The promise is <c>[NotNull]</c>, not <c>[NotNullWhen(true)]</c>, because the value is
+    /// non-null on <b>both</b> paths: an unrecognised version still answers the file's version
+    /// parts with <c>BuildDateTime</c> at <see cref="DateTimeOffset.MinValue"/>, which
+    /// <c>TryGetFromFile_UnrecognisedVersion_ReturnsFalseWithoutThrowing</c> asserts. The weaker
+    /// annotation would understate a guarantee the repository already keeps.
+    /// </para>
+    /// <para>
+    /// ⛔ <b>The attribute is matched by NAME, and it has to be.</b> netstandard2.0 carries no
+    /// <c>NotNullAttribute</c>, so <c>Abstractions/Compatibility/NullableAttributes.cs</c> declares
+    /// an <c>internal</c> one and the generator links it; the generator befriends this project,
+    /// which targets net10.0 and has the BCL's own copy. So <c>typeof(NotNullAttribute)</c> here is
+    /// <c>CS0433: The type 'NotNullAttribute' exists in both
+    /// 'Bennewitz.Ninja.AutoVersioning.SourceGenerators' and 'System.Runtime'</c> — measured
+    /// 2026-11-30, and the reason this reads <c>GetCustomAttributesData</c> instead.
+    /// </para>
+    /// <para>
+    /// ⚠ Matching by name also makes the test honest about what it checks: the attribute the
+    /// <b>compiler</b> will look for is the one with that full name, whichever assembly declared it.
+    /// </para>
+    /// </remarks>
+    [TestMethod]
+    public void TryGetFromFile_PromisesItsOutParameterIsNeverNull()
+    {
+        const string NotNull = "System.Diagnostics.CodeAnalysis.NotNullAttribute";
+
+        var overloads = typeof(BuildVersion)
+            .GetMethods()
+            .Where(method => method.Name == nameof(BuildVersion.TryGetFromFile))
+            .ToArray();
+
+        Assert.AreEqual(2, overloads.Length, "Expected both TryGetFromFile overloads to be public.");
+
+        foreach (var overload in overloads)
+        {
+            var parameters = overload.GetParameters();
+            var outParameter = parameters[parameters.Length - 1];
+
+            Assert.IsTrue(outParameter.IsOut, $"The last parameter of '{overload}' is not an out parameter.");
+
+            var annotations = outParameter
+                .GetCustomAttributesData()
+                .Select(attribute => attribute.AttributeType.FullName)
+                .ToArray();
+
+            Assert.IsTrue(
+                annotations.Contains(NotNull, StringComparer.Ordinal),
+                $"'{overload}' does not carry [NotNull] on its out parameter, so every consumer who "
+                + "reads the value gets a nullable warning and reaches for a '!' that is not needed. "
+                + "Nothing at runtime depends on the attribute, so only this test guards it. It "
+                + "carries: " + (annotations.Length == 0 ? "nothing" : string.Join(", ", annotations)));
+        }
     }
 
     /// <summary>

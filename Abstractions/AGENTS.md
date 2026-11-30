@@ -12,6 +12,7 @@ and drift are in [`PROGRESS.md`](../PROGRESS.md).
 | `Bennewitz.Ninja.AutoVersioning.Abstractions.csproj` | netstandard2.0, `AssemblyName` matching the package id, `RootNamespace` `Bennewitz.Ninja.AutoVersioning` |
 | `Versioning/` | `BuildVersion` and the CalVer algorithm, and `FuzzyBuildVersionComparer`, which is **public API**. With its own `AGENTS.md`. Moved here from the repository root by step 2 |
 | `Hashing/` | `HashCodeUtility` and a vendored `xxHash32`, both **`internal`**, with their own `AGENTS.md`. Moved here on 2026-11-19 when the comparer was restored: the comparer is published, the machinery behind its `GetHashCode` is not. ⚠ BCL types only, so this package still packs with an **empty dependency group** |
+| `Compatibility/` | An `internal` `System.Diagnostics.CodeAnalysis.NotNullAttribute`, because **netstandard2.0 has none** and `BuildVersion.TryGetFromFile` is annotated with it. ⛔ Its namespace is the BCL's, not this package's — a shim the compiler recognises by full name has no choice. ⚠ **It collides in this repository's test project (`CS0433`)**, which is why a test matches the attribute by name; the file's remarks carry the measurement |
 | `README.md` | The package's own nuget.org page, `plans/00002` decision 12. ⛔ **Absolute links only** |
 
 ## Invariants

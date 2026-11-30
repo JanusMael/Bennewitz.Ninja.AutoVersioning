@@ -581,6 +581,56 @@ went out before this landed, so the next one carries it.
   indexed, which reads exactly like a feed that has not caught up. `--no-http-cache` separates the
   two in one command.
 
+### `TryGetFromFile` promises `[NotNull]`, and the "polish" cost more than advertised
+
+The maintainer picked this up on 2026-11-30 out of the two API findings left after `v2026.4.1124`.
+⛔ **It was recorded as "non-breaking polish", and that premise was wrong**: netstandard2.0 carries no
+`System.Diagnostics.CodeAnalysis.NotNullAttribute` — it arrived with netstandard2.1 — so the
+annotation needs a shim, and the shim has a collision this repository had not met before.
+
+**What the annotation is, and why the stronger one.** `[NotNull]`, not `[NotNullWhen(true)]`: the
+`out` parameter is non-null on **both** paths, since an unrecognised version still answers the
+file's version parts with `BuildDateTime` at `MinValue`. That is deliberate and already asserted by
+`TryGetFromFile_UnrecognisedVersion_ReturnsFalseWithoutThrowing`, so the weaker annotation would
+have understated a guarantee the repository keeps — and still left a consumer reading those parts
+after a `false` reaching for a `!`.
+
+⛔ **Measured, not assumed: the shim collides inside this repository.**
+`Abstractions/Compatibility/NullableAttributes.cs` declares it `internal`; the generator **links**
+that directory (it compiles the same `BuildVersion.cs`) and grants `InternalsVisibleTo` to the test
+project, which targets net10.0 and has the BCL's own copy. Naming the type there is:
+
+```
+error CS0433: The type 'NotNullAttribute' exists in both
+  'Bennewitz.Ninja.AutoVersioning.SourceGenerators' and 'System.Runtime'
+```
+
+⭐ **It does *not* collide for a consumer, and that is tested rather than argued.**
+`PackagedConsumerTests` packs this assembly and compiles a real consumer against the `.nupkg`; it
+passes with the shim inside. A consumer sees only `.Abstractions`' public surface, and the generator
+reaches them as an analyzer rather than a reference.
+
+**The maintainer's decision of 2026-11-30, from three options:**
+
+| Option | Taken |
+|---|---|
+| Ship it, and have the test match the attribute **by full name** | ✅ **Chosen.** The collision stays, as a loud compile error with an explicit message |
+| Don't ship it; record it as ruled out | Declined |
+| `#if` the attribute out of the generator's compilation | Declined — it would put `#if` into the CalVer reference implementation, the one file `VersionDerivationTests` holds against `Build.props` |
+
+So `TryGetFromFile_PromisesItsOutParameterIsNeverNull` reads `GetCustomAttributesData` and compares
+full names, and ⛔ **a test here may never write `typeof(NotNullAttribute)`** — a rule row in
+`Tests/AGENTS.md` and in the root `AGENTS.md`. **Proven red** by dropping the attribute from one
+overload: the test failed naming that overload and listing what the parameter does carry
+(`OutAttribute`, `NullableAttribute`).
+
+⚠ **The READMEs keep their `version!` until this ships.** Both examples are written against the
+**published** `2026.4.1124`, which has no annotation, so a consumer copying a `!`-free example today
+gets `CS8602` — an error under warnings-as-errors. The `!` comes out of `README.md` and
+`Abstractions/README.md` in the same change as the release that carries the annotation.
+
+112 of 112 tests, build 0 warnings 0 errors, `check` conforms.
+
 ### Step 4's finding, still open and now permanent-ish
 
 ⚠ **`BuildVersion.BuildDateTime` carries a `+00:00` offset it cannot know.** Observed in the install

@@ -159,11 +159,21 @@ public sealed record BuildVersion
     /// </remarks>
     internal static BuildVersion Generate(UInt16 majorVersion, UInt16 yearOfFirstVersion) => new(majorVersion, yearOfFirstVersion);
 
-    public static bool TryGetFromFile(FileInfo fileInfo, out BuildVersion? buildVersion) =>
+    /// <remarks>
+    /// ⛔ <c>[NotNull]</c>, not <c>[NotNullWhen(true)]</c>: the value is non-null on <b>both</b>
+    /// paths. A version this type does not recognise still answers the file's version parts, with
+    /// <c>BuildDateTime</c> at <see cref="DateTimeOffset.MinValue"/> — deliberate, and asserted by
+    /// <c>TryGetFromFile_UnrecognisedVersion_ReturnsFalseWithoutThrowing</c>. The weaker annotation
+    /// would understate a guarantee already kept, and still leave a consumer reading those parts
+    /// after a <c>false</c> reaching for a <c>!</c>. ⚠ The attribute itself comes from
+    /// <c>../Compatibility/NullableAttributes.cs</c>, netstandard2.0 having none.
+    /// </remarks>
+    public static bool TryGetFromFile(FileInfo fileInfo, [NotNull] out BuildVersion? buildVersion) =>
         TryGetFromFile(fileInfo, null, out buildVersion);
 
     /// <inheritdoc cref="BuildVersion(FileVersionInfo,Nullable{int})" />
-    public static bool TryGetFromFile(FileInfo fileInfo, int? yearOfFirstVersion, out BuildVersion? buildVersion)
+    /// <inheritdoc cref="TryGetFromFile(FileInfo, out BuildVersion)" path="/remarks" />
+    public static bool TryGetFromFile(FileInfo fileInfo, int? yearOfFirstVersion, [NotNull] out BuildVersion? buildVersion)
     {
         if (fileInfo == null || !fileInfo.Exists)
         {
