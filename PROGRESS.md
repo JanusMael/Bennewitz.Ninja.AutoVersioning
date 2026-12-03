@@ -1148,8 +1148,17 @@ broke, which contradicts seeing diagnostics at all and would itself be informati
 `BAUTOVERSIONING00`/`04` from warnings to hard errors, which looks identical to a real failure.
 `00`/`04` means the flag never arrived; `02`/`03` means it arrived but company/product did not.
 
-The ids in this section are the ones every published version emits. Read `BNAV0n` for the same
-signals in logs from any build against `main`, or against whatever release first carries the rename.
+⚠ **Those ids are historical: no supported release emits them.** The rename shipped in
+`2026.3.928`, and every release since — `2026.4.1031`, `2026.4.1116`, `2026.4.1124`,
+`2026.4.1202` — emits `BNAV0n`, with `AnalyzerReleases.Shipped.md` carrying the mapping row
+for row. **So fresh logs from the reporting repo will read `BNAV02`/`BNAV03`, not
+`BAUTOVERSIONING02`/`03`.** The signals are unchanged and keep their numbers, so read them that
+way: `00`/`04` means the flag never arrived, `02`/`03` that it arrived while company and product
+did not.
+
+⭐ **Logs still carrying the old prefix date the report to `2026.3.916` or earlier**, the last
+release that emitted it — which is itself evidence worth having, since everything from the
+Debug day-hold and `BNAV05` (`2026.4.1116`) onward postdates it.
 
 ### `BuildVersion.TryGetFromFile` is correct but unreachable by consumers
 
