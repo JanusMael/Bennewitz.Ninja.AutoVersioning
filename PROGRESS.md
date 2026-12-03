@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Latest release | `v2026.4.1124` — **`plans/00002`: a second package id, `Bennewitz.Ninja.AutoVersioning.Abstractions`**, which makes `BuildVersion.TryGetFromFile` callable by a consumer for the first time. **Both ids published from the one tag, and verified against nuget.org rather than from the green run** — see `## plans/00002`'s step 7 for the timings and for what a real install proved. ⭐ The `403` that nothing could rule out in advance did not happen: the wildcard policy admitted a brand-new id. Nothing the generator computes or stamps changed; its packed `README.md` and `docs/MultiProjectBuildTimestamps.md` did. ⛔ **Do not read a green workflow as a release** — `v2026.4.1116` logged `Created` and `Your package was pushed` and still read `404` 17 minutes later, and a failed validation is indistinguishable from a slow one to anyone but the owner. Before this: `v2026.4.1116` was `plans/00001` (the Debug day-hold and `BNAV05`, **a breaking change**), listed 2026-11-17; `v2026.4.1031` the sync to Bennewitz.Ninja.Templates `2026.4.1031`; `v2026.3.928` the `BNAV` rename |
-| `main` | **At `v2026.4.1124`**, which the tag points at (`c05e00b`). Everything from `d5549c6` to `c05e00b` is `plans/00002` plus the stamp-spread corrections to `docs/MultiProjectBuildTimestamps.md`, settled in `e3f75e2` after being wrong three times. **History below, kept because it records what was synced from Bennewitz.Ninja.Templates and verified at the time.** `v2026.4.1116` itself is `plans/00001`. **Before that release** came the syncs to Bennewitz.Ninja.Templates `2026.4.1103`, `2026.4.1111`, `2026.4.1113` and `2026.4.1114`, and the catch-up with the bbpkg template of 2026-11-11 (JanusMael/Bennewitz.Ninja.AutoVersioning#10). **The sync to `2026.4.1114`** (2026-11-16, on the maintainer's word, from the Templates session): `Bennewitz.Ninja.CodeQuality` is raised from `2026.4.1111` to `2026.4.1113`, whose `BNCQ1009` and `BNCQ3001` now follow a delegate held in a local to its body; the restore resolves `2026.4.1113`, and the analyzer loads into both compilations and reports nothing. `docs/publishing.md` takes the template's version-floor sentences under "Choosing the version" and its two floor rows in the failure table. The scripts did not change in that release, and `scripts/repo-conventions.cs` and `scripts/release-target.cs` still match the template by SHA-256. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. **The sync to `2026.4.1113`** (2026-11-13, on the maintainer's word, from the Templates session): `scripts/repo-conventions.cs` and `scripts/release-target.cs` are that release's, byte for byte. `resolve` now refuses a version below the newest nuget.org lists for the id, unless nuget.org already lists it (a re-run); tried against nuget.org, whose newest is `2026.4.1031`: `v2026.4.1113` resolves, `v2026.4.1031` passes as a re-run, `v2026.4.1030` and `v2026.3.702` are refused with the floor message. `check` now also asks for the `Bennewitz.Ninja.CodeQuality` pin, which is raised from `2026.4.1104` to `2026.4.1111`, every rule at its default, the family's decision of 2026-11-10: the analyzer loads into both compilations here and reports nothing. The new floor is an invariant row in `AGENTS.md` and is named in `scripts/AGENTS.md` and `release.yml`. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. The sync to `2026.4.1111` brought the checks that `packages.push` resolves through `scripts/release-target.cs` and that `Bennewitz.Ninja.AssemblyQuality` is pinned. The catch-up brought `scripts/release-target.cs` and the template's `release.yml`, `docs/publishing.md`, and the `Packaging` and `AssemblyQuality` tests ported to MSTest; `NUGET_USER` is a repository variable (`JanusMael`), not a secret, so a 401 shows the name it tried, and the old secret is deleted. The first blank-version preflight, run `43050490199`, logged in and published nothing. `Microsoft.VisualStudio.Threading.Analyzers` 18.12.1 is referenced privately with only `VSTHRD101` and `VSTHRD110` on, the family's decision of 2026-11-03. Nothing the package ships changes, so no release follows from any of these syncs |
+| `main` | **Ahead of `v2026.4.1124`, unreleased**: [`plans/00003`](plans/00003-a-stamp-carries-its-own-zone.md) is approved and frozen (`fc78ace`) and its steps 1 to 5 are built — the `(UTC±hh:mm)` token, the reader, the year-boundary guard and the new public `BuildVersion.BuildDateTimeZoneIsKnown`. Steps 6 and 7 are the documents and a release. **`v2026.4.1124` is at `c05e00b`**, which that tag points at. Everything from `d5549c6` to `c05e00b` is `plans/00002` plus the stamp-spread corrections to `docs/MultiProjectBuildTimestamps.md`, settled in `e3f75e2` after being wrong three times. **History below, kept because it records what was synced from Bennewitz.Ninja.Templates and verified at the time.** `v2026.4.1116` itself is `plans/00001`. **Before that release** came the syncs to Bennewitz.Ninja.Templates `2026.4.1103`, `2026.4.1111`, `2026.4.1113` and `2026.4.1114`, and the catch-up with the bbpkg template of 2026-11-11 (JanusMael/Bennewitz.Ninja.AutoVersioning#10). **The sync to `2026.4.1114`** (2026-11-16, on the maintainer's word, from the Templates session): `Bennewitz.Ninja.CodeQuality` is raised from `2026.4.1111` to `2026.4.1113`, whose `BNCQ1009` and `BNCQ3001` now follow a delegate held in a local to its body; the restore resolves `2026.4.1113`, and the analyzer loads into both compilations and reports nothing. `docs/publishing.md` takes the template's version-floor sentences under "Choosing the version" and its two floor rows in the failure table. The scripts did not change in that release, and `scripts/repo-conventions.cs` and `scripts/release-target.cs` still match the template by SHA-256. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. **The sync to `2026.4.1113`** (2026-11-13, on the maintainer's word, from the Templates session): `scripts/repo-conventions.cs` and `scripts/release-target.cs` are that release's, byte for byte. `resolve` now refuses a version below the newest nuget.org lists for the id, unless nuget.org already lists it (a re-run); tried against nuget.org, whose newest is `2026.4.1031`: `v2026.4.1113` resolves, `v2026.4.1031` passes as a re-run, `v2026.4.1030` and `v2026.3.702` are refused with the floor message. `check` now also asks for the `Bennewitz.Ninja.CodeQuality` pin, which is raised from `2026.4.1104` to `2026.4.1111`, every rule at its default, the family's decision of 2026-11-10: the analyzer loads into both compilations here and reports nothing. The new floor is an invariant row in `AGENTS.md` and is named in `scripts/AGENTS.md` and `release.yml`. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. The sync to `2026.4.1111` brought the checks that `packages.push` resolves through `scripts/release-target.cs` and that `Bennewitz.Ninja.AssemblyQuality` is pinned. The catch-up brought `scripts/release-target.cs` and the template's `release.yml`, `docs/publishing.md`, and the `Packaging` and `AssemblyQuality` tests ported to MSTest; `NUGET_USER` is a repository variable (`JanusMael`), not a secret, so a 401 shows the name it tried, and the old secret is deleted. The first blank-version preflight, run `43050490199`, logged in and published nothing. `Microsoft.VisualStudio.Threading.Analyzers` 18.12.1 is referenced privately with only `VSTHRD101` and `VSTHRD110` on, the family's decision of 2026-11-03. Nothing the package ships changes, so no release follows from any of these syncs |
 | Plans | `plans/` exists, with its own `AGENTS.md` and `CLAUDE.md` and a row in `AGENTS.md`'s Layout table. `scripts/repo-conventions.cs` counts untracked files, so those two are needed the moment the directory exists on disk, before anything in it is committed |
 | CI | green |
 
@@ -962,6 +962,79 @@ a tidy-up inside this plan. Both `AGENTS.md` files now say so.
 segment shadowing a referenced root such as `System`. Putting `BuildVersion` outside the assembly's
 own name prefix breaks neither. This was checked **before** the edit, since a failure there would
 have meant the namespace decision was unimplementable.
+
+## `plans/00003` — a stamp carries its own zone
+
+📋 [`plans/00003`](plans/00003-a-stamp-carries-its-own-zone.md), **approved 2026-12-02 and frozen**
+(`fc78ace`, the plan alone). Steps 1 to 5 are built; step 6 is the documents and step 7 a release.
+
+### Steps 1 to 5, as built — the token, the reader, the guard and the member
+
+`BuildDateTime` reported `+00:00` over digits that were the build machine's **local** wall clock, so
+`ToUniversalTime()` was wrong by that machine's offset. ⭐ **The two halves of this package already
+disagreed inside one assembly**: `AssemblyInfoGenerator.cs:157` writes `BuildVersion.ToString()`
+into `DirectoryBuildInfo.BuildRelease` with the real local offset (`AssumeLocal`, line 77), which
+`TryGetFromFile` then lost on readback. That framing is what made the fix small — the zone was
+already known on one side.
+
+| What | Where |
+|---|---|
+| The token, `(UTC±hh:mm)`, appended to the emitted assembly description | `Syntax/AssemblyInfoTemplate.GetZoneToken`, into the `Comments` version resource |
+| The reader, `TryParseExact` over the `(UTC…)` group | `BuildVersion.TryReadZoneToken` |
+| The year-boundary guard, arithmetic rather than a caught throw | `BuildVersion.TryGetBuildDateTime`, which now takes a `TimeSpan?` and reports whether the zone survived |
+| `BuildVersion.BuildDateTimeZoneIsKnown` | **New public API** of `.Abstractions`, set on all five construction paths |
+
+⛔ **Proven red four ways, every one of them a real failure rather than an argument:**
+
+| Mutation | What failed |
+|---|---|
+| `GetZoneToken` hardcoded to `(UTC+00:00)` | The two non-UTC rows of `Description_CarriesTheBuildZoneAsATrailingUtcToken`. ⚠ The UTC row **passed** — the blind spot, visible inside the test |
+| U+00A0 injected into the token | The character-set guard, naming `U+00A0 at index 573` of the generated source, so the heart's protection still covers the new field |
+| The reader's token prefix changed so nothing matches | 5 of 40 `BuildVersionFromFileTests`, ⭐ **including the `+00:00` row**, which no offset comparison could catch and which fails only because of the member |
+| The same, against a real packaged install | `PackagedConsumerTests`, with the defect stated in one line: *"The consumer read the zone '+00:00' back off the assembly this build produced, but the same build stamped '… (UTC-06:00)' into DirectoryBuildInfo.BuildRelease. One build, two zones."* |
+
+⭐ **The maintainer's decision 5 was better than the plan's own recommendation, and the measurement
+says so.** The plan recommended accepting that a CI-built `+00:00` stays indistinguishable from
+"unknown"; the member refutes it, because a CI build records a **real** `+00:00` token while a
+token-less assembly reads `false`. The flag differs where the offset cannot, which is why the
+packaged-consumer assertion is red without the fix on `ubuntu-latest` as well as locally.
+
+### Drift from the plan, such as it is
+
+- ⚠ **The reader finds the `(UTC…)` group anywhere in `Comments`, not only strictly trailing.** The
+  plan's word was "trailing"; its stated *reason* for a group over "the last whitespace-delimited
+  field" was that a group "stays findable" if anything is ever appended. Requiring it to be last
+  would have thrown that away, so the reasoning won over the adjective. It still reads everything
+  the plan specifies.
+- `Formats` gained `ZoneOffset`, `ZoneTokenPrefix` and `ZoneTokenSuffix`, and
+  `GetDateTimeAndTimeZone` now uses the first of them — so `BuildTime` and the token share one
+  definition of the format rather than two spellings of it.
+- `TryGetFromFile`'s pre-validation passes **no** offset, deliberately: it asks only whether the
+  parts are a stamp, and a recorded offset can never change that answer, the constructor dropping a
+  zone it cannot apply rather than rejecting the stamp. So the two calls cannot disagree.
+
+### What the plan's own review cost, and bought
+
+Four adversarial rounds. The last two found defects **only by measuring**, which is the part worth
+keeping: `ParseExact("zzz")` throws `FormatException` for every string that is not an offset, so the
+plan as drafted would have put a throw back into a public `Try` over an arbitrary file; two of three
+named guards were unreachable (`zzz` rejects `±15:00` itself and cannot express a sub-minute offset);
+the year-boundary throw is **direction-dependent**, and the reachable half is year 1 going east via
+the relative overload's `minorVersion + yearOfFirstVersion + 1`; and `TimeSpan.Parse("+06:00")`
+throws while `TimeSpan.Parse("-06:00")` succeeds, so the obvious wrong parse is half-working and
+would pass a suite written west of UTC.
+
+⛔ **One carrier was mispriced as free and nearly shipped.** `LegalTrademarks` is empty in every
+consumer, but `GenerateAssemblyTrademarkAttribute` **is** a real SDK property, so the suppression row
+it needed would have silently replaced the trademark of any consumer who set `$(Trademark)`.
+Confirmed in 10.0.404's `Microsoft.NET.GenerateAssemblyInfo.targets`.
+
+**Checked and not a problem:** `FuzzyBuildVersionComparer` reads `Version` parts only and never
+touches `BuildDateTime`, so the new member leaves the published comparer untouched — asserted in
+`ARecordedUtcZoneIsNotEqualToAnAssumedOne` rather than argued. No existing test asserted the
+record's own equality, so adding a field broke nothing: every `Equals` in the suite is the
+comparer's. And `AnalyzerReleases.Unshipped.md` holds only its header comments, so the release
+checklist's row move does not apply and the tag date carries no obligation from it.
 
 ## Open
 

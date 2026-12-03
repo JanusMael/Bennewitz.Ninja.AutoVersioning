@@ -16,6 +16,25 @@ public sealed record BuildVersion
     public Version Version { get; }
 
     public DateTimeOffset BuildDateTime { get; }
+
+    /// <summary>
+    /// Whether <see cref="BuildDateTime" />'s offset is the one the build actually ran at, rather
+    /// than an assumed <see cref="TimeSpan.Zero" />.
+    /// </summary>
+    /// <remarks>
+    /// ⛔ <b>Check this before calling <c>BuildDateTime.ToUniversalTime()</c>.</b> A stamp records
+    /// <c>MMdd</c> and <c>HHmm</c> and no zone at all, so for an assembly carrying no zone token
+    /// this type can only report the digits with a zero offset — a guess, and a silent one until
+    /// <c>plans/00003</c>. This is <c>false</c> for every assembly built before that release, and
+    /// for any file whose token is absent or unreadable.
+    ///
+    /// ⚠ Because this type is a <c>record</c>, the member takes part in equality: an assembly
+    /// genuinely built at UTC is not equal to one whose zero offset is merely assumed, even though
+    /// both report the same <see cref="BuildDateTime" />. That distinction is the whole purpose of
+    /// this member, so it is deliberate rather than a side effect.
+    /// </remarks>
+    public bool BuildDateTimeZoneIsKnown { get; }
+
     public string BuildTime =>
         GetDateTimeAndTimeZone(BuildDateTime);
 
@@ -29,6 +48,10 @@ public sealed record BuildVersion
     {
         Version = CalculateAbsoluteVersion(out var buildDateTimeOffset);
         BuildDateTime = buildDateTimeOffset;
+        // Generated in this process, so the offset is this machine's rather than a guess. The same
+        // holds for the two constructors below: one is handed a DateTimeOffset, which carries its
+        // own offset, and the other reads the clock.
+        BuildDateTimeZoneIsKnown = true;
     }
 
     /// <summary>
@@ -38,6 +61,7 @@ public sealed record BuildVersion
     {
         Version = CalculateAbsoluteVersion(out var buildDateTimeOffset, timestamp);
         BuildDateTime = buildDateTimeOffset;
+        BuildDateTimeZoneIsKnown = true;
     }
 
     /// <summary>
@@ -48,6 +72,7 @@ public sealed record BuildVersion
     {
         Version = CalculateRelativeVersion(majorVersion, yearOfFirstVersion, out var buildDateTimeOffset);
         BuildDateTime = buildDateTimeOffset;
+        BuildDateTimeZoneIsKnown = true;
     }
 
     /// <summary>
@@ -60,11 +85,17 @@ public sealed record BuildVersion
         var buildNumber = fileVersionInfo.FileBuildPart; //aka Build Number
         var buildRevision = fileVersionInfo.FilePrivatePart; //aka Revision
 
+        var recordedOffset = TryReadZoneToken(fileVersionInfo.Comments, out var tokenOffset)
+            ? tokenOffset
+            : (TimeSpan?) null;
+
         if (!TryGetBuildDateTime(
                 GetStampedYear(majorVersion, minorVersion, yearOfFirstVersion),
                 buildNumber,
                 buildRevision,
-                out var buildDateTime))
+                recordedOffset,
+                out var buildDateTime,
+                out var zoneIsKnown))
         {
             throw new ArgumentException(
                 $"The specified file version info does not contain a valid build number and/or revision: {fileVersionInfo}",
@@ -73,6 +104,7 @@ public sealed record BuildVersion
 
         Version = new Version(majorVersion, minorVersion, buildNumber, buildRevision);
         BuildDateTime = buildDateTime;
+        BuildDateTimeZoneIsKnown = zoneIsKnown;
     }
 
     /// <summary>
@@ -98,9 +130,16 @@ public sealed record BuildVersion
     /// as midnight. Going through a string also let the machine's culture choose the digits, and an
     /// out-of-range value reached the DateTimeOffset constructor and threw out of a Try method.
     /// </remarks>
-    private static bool TryGetBuildDateTime(int year, int buildNumber, int buildRevision, out DateTimeOffset buildDateTime)
+    private static bool TryGetBuildDateTime(
+        int year,
+        int buildNumber,
+        int buildRevision,
+        TimeSpan? recordedOffset,
+        out DateTimeOffset buildDateTime,
+        out bool zoneIsKnown)
     {
         buildDateTime = default;
+        zoneIsKnown = false;
 
         if (year < 1 || year > 9999
             || buildNumber < Constants.MinimumValueOfMMdd
@@ -126,7 +165,85 @@ public sealed record BuildVersion
             return false;
         }
 
-        buildDateTime = new DateTimeOffset(year, month, day, hour, minute, 0, TimeSpan.Zero);
+        var stamped = new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Unspecified);
+        var offset = recordedOffset ?? TimeSpan.Zero;
+
+        // The DateTimeOffset constructor validates the UTC instant, not the stamped one, so a stamp
+        // at either end of the calendar throws once an offset moves that instant out of range.
+        // Measured 2026-12-01 and DIRECTION-dependent: year 9999 going west throws while going east
+        // does not, and year 1 the reverse. Year 1 is the reachable half - the relative overload
+        // computes minorVersion + yearOfFirstVersion + 1, so a caller's small yearOfFirstVersion
+        // reaches it on an assembly this package stamped, token and all. A Try method must not
+        // throw, so the ZONE is dropped rather than the stamp; that also keeps this in agreement
+        // with the lighter check in TryGetFromFile, which passes no offset at all.
+        var utcTicks = stamped.Ticks - offset.Ticks;
+        if (utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks)
+        {
+            offset = TimeSpan.Zero;
+        }
+        else
+        {
+            zoneIsKnown = recordedOffset.HasValue;
+        }
+
+        buildDateTime = new DateTimeOffset(stamped, offset);
+        return true;
+    }
+
+    /// <summary>
+    /// Reads the <c>(UTC±hh:mm)</c> token that <c>AssemblyInfoTemplate</c> appends to the assembly
+    /// description, and so to the Win32 <c>Comments</c> resource this type reads back.
+    /// </summary>
+    /// <remarks>
+    /// ⛔ <c>TryParseExact</c>, never <c>ParseExact</c>. Measured 2026-12-01: <c>ParseExact</c>
+    /// throws <c>FormatException</c> for every string that is not an offset — an empty field,
+    /// <c>"Z"</c>, or any other tool's description — and
+    /// <see cref="TryGetFromFile(FileInfo, int?, out BuildVersion)" /> is public over an
+    /// <b>arbitrary</b> file, so that would put a throw back into a <c>Try</c>.
+    ///
+    /// ⚠ The obvious <c>TimeSpan</c> parse is worse than failing outright:
+    /// <c>TimeSpan.Parse("+06:00")</c> throws while <c>TimeSpan.Parse("-06:00")</c> <b>succeeds</b>,
+    /// so it is half-working and would pass a suite written west of UTC. <c>zzz</c> reads both signs
+    /// and rejects <c>+15:00</c> at the parse, which is why no range check follows it here.
+    ///
+    /// ⭐ The token is sought as a <c>(UTC…)</c> group rather than as the last whitespace-delimited
+    /// field. A bare trailing offset would let a foreign assembly whose description merely ends in
+    /// something <c>zzz</c> parses be reported with a confident wrong offset, and would break the
+    /// moment anything were appended after it. A group stays findable either way.
+    /// </remarks>
+    private static bool TryReadZoneToken(string? comments, out TimeSpan offset)
+    {
+        offset = TimeSpan.Zero;
+
+        if (string.IsNullOrEmpty(comments))
+        {
+            return false;
+        }
+
+        var prefixIndex = comments!.LastIndexOf(Formats.ZoneTokenPrefix, StringComparison.Ordinal);
+        if (prefixIndex < 0)
+        {
+            return false;
+        }
+
+        var valueStart = prefixIndex + Formats.ZoneTokenPrefix.Length;
+        var suffixIndex = comments.IndexOf(Formats.ZoneTokenSuffix, valueStart);
+        if (suffixIndex < 0)
+        {
+            return false;
+        }
+
+        if (!DateTimeOffset.TryParseExact(
+                comments.Substring(valueStart, suffixIndex - valueStart),
+                Formats.ZoneOffset,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var parsed))
+        {
+            return false;
+        }
+
+        offset = parsed.Offset;
         return true;
     }
 
@@ -142,6 +259,9 @@ public sealed record BuildVersion
 
         Version = new Version(majorVersion, minorVersion, buildNumber, buildRevision);
         BuildDateTime = DateTimeOffset.MinValue;
+        // Not a stamp this type produced, so there is nothing truthful to say about its zone - and
+        // MinValue's own offset is zero, which is exactly the assumption this member exists to flag.
+        BuildDateTimeZoneIsKnown = false;
     }
 
     /// <inheritdoc cref="BuildVersion()" />
@@ -183,10 +303,15 @@ public sealed record BuildVersion
 
         // Validate before constructing rather than inside: the strict constructor throws, and a
         // Try method must report an unrecognised version by returning false, not by throwing.
+        // No offset is passed here on purpose: this asks only whether the parts are a stamp, and a
+        // recorded offset can never change that answer - the constructor drops a zone it cannot
+        // apply rather than rejecting the stamp, so the two calls cannot disagree.
         var isAutoGenerated = TryGetBuildDateTime(
             GetStampedYear(fileVersionInfo.FileMajorPart, fileVersionInfo.FileMinorPart, yearOfFirstVersion),
             fileVersionInfo.FileBuildPart,
             fileVersionInfo.FilePrivatePart,
+            recordedOffset: null,
+            out _,
             out _);
 
         if (!isAutoGenerated)
@@ -215,7 +340,7 @@ public sealed record BuildVersion
     {
         var date = dateTimeOffset.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var time = dateTimeOffset.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-        var utcOffset = dateTimeOffset.ToString("zzz", CultureInfo.InvariantCulture);
+        var utcOffset = dateTimeOffset.ToString(Formats.ZoneOffset, CultureInfo.InvariantCulture);
         return $"{date} {time} (UTC{utcOffset})";
     }
 
@@ -289,5 +414,18 @@ public sealed record BuildVersion
     {
         public const string MonthAndDay = "MMdd";
         public const string HourAndMinute = "HHmm";
+
+        /// <summary>
+        /// The <c>±hh:mm</c> numeric offset, which <see cref="GetDateTimeAndTimeZone" /> renders
+        /// and <see cref="TryReadZoneToken" /> parses.
+        /// </summary>
+        public const string ZoneOffset = "zzz";
+
+        //The zone token is "(UTC±hh:mm)": written by AssemblyInfoTemplate.GetZoneToken into the
+        //assembly description, read back from the Win32 Comments resource by TryReadZoneToken. The
+        //two must agree, and plans/00003 makes the shape a published format - the same group
+        //BuildTime already renders, rather than a second spelling of one value.
+        public const string ZoneTokenPrefix = "(UTC";
+        public const char ZoneTokenSuffix = ')';
     }
 }

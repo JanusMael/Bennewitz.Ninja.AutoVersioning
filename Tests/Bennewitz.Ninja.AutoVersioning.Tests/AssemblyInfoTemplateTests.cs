@@ -102,12 +102,39 @@ public sealed class AssemblyInfoTemplateTests
         AssertNoUnintendedNonAscii(source, "generated source", allowLineBreaks: true);
     }
 
+    /// <summary>
+    /// The build machine's UTC offset, which <c>plans/00003</c> records so a stamp carries its own
+    /// zone: a stamp holds <c>MMdd</c> and <c>HHmm</c> and no zone at all, so a reader that finds no
+    /// token can only assume <see cref="TimeSpan.Zero" />.
+    /// </summary>
+    /// <remarks>
+    /// ⛔ <b>The fixture offsets are deliberately not zero.</b> The class-level
+    /// <see cref="BuildTimestamp" /> is <see cref="TimeSpan.Zero" />, so a row built on it could not
+    /// tell a recorded offset from the hardcoded zero this plan removes — it would pass against the
+    /// defect. The UTC row is here for the opposite reason: a true zero must still be *written*, or
+    /// a CI-built assembly stays indistinguishable from one carrying no token.
+    /// </remarks>
+    [TestMethod]
+    [DataRow(-6, 0, "-06:00", DisplayName = "west of UTC")]
+    [DataRow(5, 45, "+05:45", DisplayName = "east of UTC, and not a whole hour")]
+    [DataRow(0, 0, "+00:00", DisplayName = "UTC itself, which must still be written")]
+    public void Description_CarriesTheBuildZoneAsATrailingUtcToken(int hours, int minutes, string expectedOffset)
+    {
+        var timestamp = new DateTimeOffset(2026, 4, 29, 8, 45, 0, new TimeSpan(hours, minutes, 0));
+
+        var description = GetAttributeValue(Generate(FullSha, timestamp: timestamp), "AssemblyDescription");
+
+        Assert.AreEqual($"Assembly Version: 2026.2.429.845 (UTC{expectedOffset})", description);
+        AssertNoUnintendedNonAscii(description, "AssemblyDescription");
+    }
+
     private static CompilationUnitSyntax Generate(
         string? commitHash,
         string? publicVersion = null,
-        string? copyrightHolder = null) =>
+        string? copyrightHolder = null,
+        DateTimeOffset? timestamp = null) =>
         AssemblyInfoTemplate.Generate(
-            BuildVersion.Generate(BuildTimestamp),
+            BuildVersion.Generate(timestamp ?? BuildTimestamp),
             buildConfiguration: "Release",
             company: "Acme Corp",
             product: "Acme App",
@@ -115,15 +142,18 @@ public sealed class AssemblyInfoTemplateTests
             publicVersion: publicVersion,
             copyrightHolder: copyrightHolder);
 
+    private static string GetInformationalVersion(CompilationUnitSyntax compilationUnit) =>
+        GetAttributeValue(compilationUnit, "AssemblyInformationalVersion");
+
     /// <summary>
-    /// Pulls the decoded value out of <c>[assembly: AssemblyInformationalVersion("...")]</c>, which
-    /// is what reaches assembly metadata, rather than the escaped source form.
+    /// Pulls the decoded value out of <c>[assembly: {attributeName}("...")]</c>, which is what
+    /// reaches assembly metadata, rather than the escaped source form.
     /// </summary>
-    private static string GetInformationalVersion(CompilationUnitSyntax compilationUnit)
+    private static string GetAttributeValue(CompilationUnitSyntax compilationUnit, string attributeName)
     {
         var literals = compilationUnit.AttributeLists
             .SelectMany(attributeList => attributeList.Attributes)
-            .Where(attribute => IsNamed(attribute, "AssemblyInformationalVersion"))
+            .Where(attribute => IsNamed(attribute, attributeName))
             .Select(attribute => attribute.ArgumentList?.Arguments.FirstOrDefault()?.Expression)
             .OfType<LiteralExpressionSyntax>()
             .ToArray();
@@ -131,7 +161,7 @@ public sealed class AssemblyInfoTemplateTests
         Assert.AreEqual(
             1,
             literals.Length,
-            "Expected exactly one [assembly: AssemblyInformationalVersion(\"...\")] with a string literal argument.");
+            $"Expected exactly one [assembly: {attributeName}(\"...\")] with a string literal argument.");
 
         return (string) literals[0].Token.Value!;
     }

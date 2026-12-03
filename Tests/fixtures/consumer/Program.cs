@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using Bennewitz.Ninja.AutoVersioning;
@@ -36,6 +37,15 @@ internal static class Program
         // must be able to reach it. Nothing else proves that from outside this repository.
         Console.WriteLine(
             $"CONSUMER-COMPARER=[{FuzzyBuildVersionComparer.Default.Equals(buildVersion, buildVersion)}]");
+
+        // plans/00003: the generator wrote the offset this build ran at into BuildRelease, and the
+        // zone above was read back out of the file's own version resource. They are the two sides of
+        // the same build and must agree - which is what the test compares, rather than asking this
+        // machine what its offset is.
+        Console.WriteLine($"CONSUMER-BUILDRELEASE=[{DirectoryBuildInfo.BuildRelease}]");
+        Console.WriteLine(
+            $"CONSUMER-ZONE=[{buildVersion.BuildDateTime.ToString("zzz", CultureInfo.InvariantCulture)}]");
+        Console.WriteLine($"CONSUMER-ZONEKNOWN=[{buildVersion.BuildDateTimeZoneIsKnown}]");
 
         return 0;
     }

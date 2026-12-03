@@ -158,6 +158,29 @@ public sealed class PackagedConsumerTests
                 FixtureConsumer.ReadReportedValue(runLog, "CONSUMER-COMPARER"),
                 "The consumer could not use FuzzyBuildVersionComparer, which the package exposes as "
                 + $"public API. It said:{Environment.NewLine}{runLog}");
+
+            // plans/00003 step 2(b): the two sides of the zone defect, joined by a real build. The
+            // generator wrote the offset the build ran at into DirectoryBuildInfo.BuildRelease;
+            // TryGetFromFile must read that same zone back out of the Win32 resource. Comparing the
+            // two needs no expectation of its own - unlike asserting against this machine's zone,
+            // which would re-derive the answer from the source the fix already uses.
+            string buildRelease = FixtureConsumer.ReadReportedValue(runLog, "CONSUMER-BUILDRELEASE");
+            string zone = FixtureConsumer.ReadReportedValue(runLog, "CONSUMER-ZONE");
+
+            Assert.IsTrue(
+                buildRelease.Contains("(UTC" + zone + ")", StringComparison.Ordinal),
+                $"The consumer read the zone '{zone}' back off the assembly this build produced, but "
+                + $"the same build stamped '{buildRelease}' into DirectoryBuildInfo.BuildRelease. One "
+                + $"build, two zones. It said:{Environment.NewLine}{runLog}");
+
+            // ⛔ The one assertion here that is red without the fix ON ubuntu-latest too, where the
+            // offset is +00:00 whether it was recorded or merely assumed: the flag differs where the
+            // offset cannot. Everything above this line passes in CI with the fix in or out.
+            Assert.AreEqual(
+                bool.TrueString,
+                FixtureConsumer.ReadReportedValue(runLog, "CONSUMER-ZONEKNOWN"),
+                "A build this package stamped must RECORD its zone, not leave a consumer to assume "
+                + $"UTC. It said:{Environment.NewLine}{runLog}");
         }
         finally
         {

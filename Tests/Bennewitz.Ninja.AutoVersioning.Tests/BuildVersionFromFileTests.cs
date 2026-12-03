@@ -107,6 +107,9 @@ public sealed class BuildVersionFromFileTests
         Assert.IsFalse(recognised, "Expected " + fileVersion + " to be rejected as a stamp.");
         Assert.IsNotNull(buildVersion, "The version parts should still be reported even when unrecognised.");
         Assert.AreEqual(DateTimeOffset.MinValue, buildVersion.BuildDateTime);
+        Assert.IsFalse(
+            buildVersion.BuildDateTimeZoneIsKnown,
+            "An unrecognised version has no zone to report, and MinValue's own offset is zero.");
     }
 
     /// <summary>
@@ -226,13 +229,149 @@ public sealed class BuildVersionFromFileTests
     }
 
     /// <summary>
+    /// The zone a build recorded, read back off the file: <c>plans/00003</c>. A stamp holds
+    /// <c>MMdd</c> and <c>HHmm</c> and no zone, so before the token existed this read back as
+    /// <see cref="TimeSpan.Zero" /> over digits that were a local wall clock.
+    /// </summary>
+    [TestMethod]
+    [DataRow("-06:00", -6, 0, DisplayName = "west of UTC")]
+    [DataRow("+05:45", 5, 45, DisplayName = "east of UTC, and not a whole hour")]
+    [DataRow("+14:00", 14, 0, DisplayName = "the furthest offset there is")]
+    [DataRow("+00:00", 0, 0, DisplayName = "UTC, recorded rather than assumed")]
+    public void TryGetFromFile_RecoversTheZoneTheBuildRecorded(string token, int hours, int minutes)
+    {
+        var path = EmitAssemblyWithFileVersion(
+            "2026.2.429.845",
+            "Assembly Version: 2026.2.429.845 (UTC" + token + ")");
+
+        var recognised = BuildVersion.TryGetFromFile(new FileInfo(path), out var buildVersion);
+
+        Assert.IsTrue(recognised);
+        Assert.IsTrue(
+            buildVersion.BuildDateTimeZoneIsKnown,
+            "The file carries a readable zone token, so the zone is not an assumption.");
+        Assert.AreEqual(
+            new DateTimeOffset(2026, 4, 29, 8, 45, 0, new TimeSpan(hours, minutes, 0)),
+            buildVersion.BuildDateTime);
+    }
+
+    /// <summary>
+    /// Everything that is not a readable token falls back to <see cref="TimeSpan.Zero" /> and says
+    /// so, rather than throwing out of a <c>Try</c> over an arbitrary file.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ Proven red against a <c>ParseExact</c> reader, which throws <c>FormatException</c> for the
+    /// prose and empty rows. ⛔ The bare-offset row is why the token is a <c>(UTC…)</c> group: under
+    /// a "last whitespace-delimited field" rule that row would be <b>accepted</b>, and any foreign
+    /// assembly whose description happened to end in an offset would be reported with a confident
+    /// wrong zone.
+    /// </remarks>
+    [TestMethod]
+    [DataRow("Some other tool's assembly, described by its author", DisplayName = "arbitrary prose")]
+    [DataRow("", DisplayName = "an empty description")]
+    [DataRow("Assembly Version: 2026.2.429.845 -06:00", DisplayName = "a bare offset with no (UTC) group")]
+    [DataRow("Assembly Version: 2026.2.429.845 (UTC+15:00)", DisplayName = "an offset zzz rejects")]
+    [DataRow("Assembly Version: 2026.2.429.845 (UTC)", DisplayName = "an empty group")]
+    [DataRow("Assembly Version: 2026.2.429.845 (UTCZ)", DisplayName = "Z, which zzz does not read")]
+    public void TryGetFromFile_WithNoReadableZone_FallsBackToUtcAndSaysSo(string description)
+    {
+        var path = EmitAssemblyWithFileVersion("2026.2.429.845", description);
+
+        var recognised = BuildVersion.TryGetFromFile(new FileInfo(path), out var buildVersion);
+
+        Assert.IsTrue(recognised, "The stamp is still a stamp; only its zone is unreadable.");
+        Assert.IsFalse(
+            buildVersion.BuildDateTimeZoneIsKnown,
+            "Nothing here is a readable token, so the zero offset is an assumption and must report itself as one.");
+        Assert.AreEqual(
+            new DateTimeOffset(2026, 4, 29, 8, 45, 0, TimeSpan.Zero),
+            buildVersion.BuildDateTime);
+    }
+
+    /// <summary>
+    /// A stamp at either end of the calendar, where applying the offset would move the <b>UTC</b>
+    /// instant out of range: the zone is dropped, never the stamp, and never by throwing.
+    /// </summary>
+    /// <remarks>
+    /// ⛔ Direction-dependent, measured 2026-12-01: year 9999 throws going west and is fine going
+    /// east, year 1 the reverse. ⭐ <b>Year 1 is the reachable half</b> — the relative overload
+    /// computes <c>minorVersion + yearOfFirstVersion + 1</c>, so a caller's small
+    /// <c>yearOfFirstVersion</c> reaches it on an assembly this package stamped, token and all.
+    /// </remarks>
+    [TestMethod]
+    [DataRow("9999.4.1231.2359", "-06:00", DisplayName = "year 9999, where a WESTERN offset leaves the range")]
+    [DataRow("1.0.101.0", "+06:00", DisplayName = "year 1, where an EASTERN offset does")]
+    public void TryGetFromFile_WhenTheOffsetWouldLeaveTheRange_DropsTheZoneNotTheStamp(
+        string fileVersion,
+        string token)
+    {
+        var path = EmitAssemblyWithFileVersion(
+            fileVersion,
+            "Assembly Version: " + fileVersion + " (UTC" + token + ")");
+
+        var recognised = BuildVersion.TryGetFromFile(new FileInfo(path), out var buildVersion);
+
+        Assert.IsTrue(recognised, "The parts are a stamp; an offset that cannot be applied does not change that.");
+        Assert.IsFalse(buildVersion.BuildDateTimeZoneIsKnown);
+        Assert.AreEqual(TimeSpan.Zero, buildVersion.BuildDateTime.Offset);
+    }
+
+    /// <summary>
+    /// A version generated in this process knows its own zone, on every <c>Generate</c> path.
+    /// </summary>
+    [TestMethod]
+    public void Generate_RecordsItsOwnZone()
+    {
+        Assert.IsTrue(BuildVersion.Generate().BuildDateTimeZoneIsKnown);
+        Assert.IsTrue(
+            BuildVersion
+                .Generate(new DateTimeOffset(2026, 4, 29, 8, 45, 0, TimeSpan.FromHours(-6)))
+                .BuildDateTimeZoneIsKnown);
+    }
+
+    /// <summary>
+    /// ⚠ The consequence of putting the zone flag on a <c>record</c>: a genuine UTC build and an
+    /// assumed one are no longer equal, although they report the same instant. That is the
+    /// distinction the member exists to make, so it is asserted rather than discovered.
+    /// </summary>
+    [TestMethod]
+    public void ARecordedUtcZoneIsNotEqualToAnAssumedOne()
+    {
+        var recordedPath = EmitAssemblyWithFileVersion(
+            "2026.2.429.845",
+            "Assembly Version: 2026.2.429.845 (UTC+00:00)");
+        var assumedPath = EmitAssemblyWithFileVersion("2026.2.429.845");
+
+        Assert.IsTrue(BuildVersion.TryGetFromFile(new FileInfo(recordedPath), out var recorded));
+        Assert.IsTrue(BuildVersion.TryGetFromFile(new FileInfo(assumedPath), out var assumed));
+
+        Assert.AreEqual(
+            recorded.BuildDateTime,
+            assumed.BuildDateTime,
+            "The fixture is wrong: both must report the same instant for this to be about the zone flag.");
+        Assert.AreNotEqual(recorded, assumed, "Record equality compares the zone flag, and these differ in it.");
+        Assert.IsTrue(
+            FuzzyBuildVersionComparer.Default.Equals(recorded, assumed),
+            "The published comparer reads Version parts only, so the new member must leave it untouched.");
+    }
+
+    /// <summary>
     /// Compiles a throwaway assembly whose only content is an AssemblyFileVersion attribute. The C#
     /// compiler synthesises the Win32 version resource from it, which is what FileVersionInfo reads.
     /// </summary>
-    private static string EmitAssemblyWithFileVersion(string fileVersion)
+    private static string EmitAssemblyWithFileVersion(string fileVersion, string? description = null)
     {
         var assemblyName = "VersionProbe_" + Guid.NewGuid().ToString("N");
         var source = "[assembly: System.Reflection.AssemblyFileVersion(\"" + fileVersion + "\")]";
+
+        if (description != null)
+        {
+            // AssemblyDescription becomes the Comments field of the version resource, which is
+            // where the zone token travels. ⚠ Interpolated raw into a C# literal, so a description
+            // containing a quote or a backslash would break the probe rather than fail an assert -
+            // every caller here passes plain ASCII.
+            source += "\n[assembly: System.Reflection.AssemblyDescription(\"" + description + "\")]";
+        }
 
         var runtimeDirectory = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
 

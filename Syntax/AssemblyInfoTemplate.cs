@@ -1,5 +1,6 @@
 using System.CodeDom.Compiler;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
@@ -53,7 +54,7 @@ public static class AssemblyInfoTemplate
             new[]
             {
                 AssemblyInfoSyntaxFactory.Manifest
-                    .Description($"Assembly Version: {buildVersion.Version}"),
+                    .Description($"Assembly Version: {buildVersion.Version} {GetZoneToken(buildVersion)}"),
                 AssemblyInfoSyntaxFactory.Manifest
                     .Configuration(buildConfiguration),
                 AssemblyInfoSyntaxFactory.Informational
@@ -96,6 +97,26 @@ public static class AssemblyInfoTemplate
 
         return list.ToSyntaxList();
     }
+
+    /// <summary>
+    /// Renders the build machine's UTC offset as the <c>(UTC±hh:mm)</c> token that
+    /// <c>BuildVersion.TryGetFromFile</c> reads back out of the Win32 <c>Comments</c> resource.
+    /// </summary>
+    /// <remarks>
+    /// ⛔ <b>A self-identifying <c>(UTC…)</c> group, never a bare trailing offset.</b> A stamp
+    /// records <c>MMdd</c>/<c>HHmm</c> and no zone, so without this the reader can only assume
+    /// <see cref="System.TimeSpan.Zero" /> — which is what <c>plans/00003</c> exists to fix. A bare
+    /// offset would make the reader's rule "the last whitespace-delimited field", and then a foreign
+    /// assembly whose description merely ends in something <c>zzz</c> parses would be reported with
+    /// a confident wrong offset. The parenthesised form also matches how
+    /// <c>BuildVersion.BuildTime</c> already renders an offset, rather than inventing a second
+    /// format for the same value in a sibling field.
+    ///
+    /// ⚠ <see cref="CultureInfo.InvariantCulture" /> is load-bearing, as everywhere else on this
+    /// path: the digits must not come from the build machine's culture.
+    /// </remarks>
+    private static string GetZoneToken(BuildVersion buildVersion) =>
+        $"(UTC{buildVersion.BuildDateTime.ToString("zzz", CultureInfo.InvariantCulture)})";
 
     /// <summary>
     /// Builds the <see cref="AssemblyInformationalVersionAttribute" /> value:
