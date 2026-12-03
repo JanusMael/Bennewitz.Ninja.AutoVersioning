@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Latest release | `v2026.4.1202` — **`plans/00003`: a stamp carries the zone it was built in.** The generator appends a `(UTC±hh:mm)` token to `AssemblyDescription`, `BuildVersion.TryGetFromFile` reads it back, and the new public `BuildVersion.BuildDateTimeZoneIsKnown` says whether the offset was recorded or assumed — before this, the readback returned `UTC+00:00` for every assembly while the generator was already writing the real offset into `DirectoryBuildInfo.BuildRelease`, so **the two halves of the package disagreed inside one assembly**. `TryGetFromFile`'s `[NotNull]` annotation (`e2f9b18`) ships in the same release, which is why both READMEs' examples lose their `version!`. ⭐ **Proved from outside**: a scratch consumer installing both published packages on a machine at `UTC-06:00` read `-06:00` back with the flag true, where the same exercise against `2026.4.1124` read `UTC+00:00` — see `## plans/00003`'s step 7. **Before this:** `v2026.4.1124` — **`plans/00002`: a second package id, `Bennewitz.Ninja.AutoVersioning.Abstractions`**, which makes `BuildVersion.TryGetFromFile` callable by a consumer for the first time. **Both ids published from the one tag, and verified against nuget.org rather than from the green run** — see `## plans/00002`'s step 7 for the timings and for what a real install proved. ⭐ The `403` that nothing could rule out in advance did not happen: the wildcard policy admitted a brand-new id. Nothing the generator computes or stamps changed; its packed `README.md` and `docs/MultiProjectBuildTimestamps.md` did. ⛔ **Do not read a green workflow as a release** — `v2026.4.1116` logged `Created` and `Your package was pushed` and still read `404` 17 minutes later, and a failed validation is indistinguishable from a slow one to anyone but the owner. Before this: `v2026.4.1116` was `plans/00001` (the Debug day-hold and `BNAV05`, **a breaking change**), listed 2026-11-17; `v2026.4.1031` the sync to Bennewitz.Ninja.Templates `2026.4.1031`; `v2026.3.928` the `BNAV` rename |
-| `main` | **Ahead of `v2026.4.1202` (at `ab7f1f1`) by one consumer-facing change**: the compile-duration measurement of 2026-12-03 landed in `docs/MultiProjectBuildTimestamps.md`, which is **packed**, so it reaches consumers at the next release and not before. Otherwise: [`plans/00003`](plans/00003-a-stamp-carries-its-own-zone.md) is approved, frozen (`fc78ace`, the plan alone) and **done to its last step**, the release verified on the feed and by an install rather than from the green run. **`v2026.4.1124` is at `c05e00b`**, which that tag points at. Everything from `d5549c6` to `c05e00b` is `plans/00002` plus the stamp-spread corrections to `docs/MultiProjectBuildTimestamps.md`, settled in `e3f75e2` after being wrong three times. **History below, kept because it records what was synced from Bennewitz.Ninja.Templates and verified at the time.** `v2026.4.1116` itself is `plans/00001`. **Before that release** came the syncs to Bennewitz.Ninja.Templates `2026.4.1103`, `2026.4.1111`, `2026.4.1113` and `2026.4.1114`, and the catch-up with the bbpkg template of 2026-11-11 (JanusMael/Bennewitz.Ninja.AutoVersioning#10). **The sync to `2026.4.1114`** (2026-11-16, on the maintainer's word, from the Templates session): `Bennewitz.Ninja.CodeQuality` is raised from `2026.4.1111` to `2026.4.1113`, whose `BNCQ1009` and `BNCQ3001` now follow a delegate held in a local to its body; the restore resolves `2026.4.1113`, and the analyzer loads into both compilations and reports nothing. `docs/publishing.md` takes the template's version-floor sentences under "Choosing the version" and its two floor rows in the failure table. The scripts did not change in that release, and `scripts/repo-conventions.cs` and `scripts/release-target.cs` still match the template by SHA-256. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. **The sync to `2026.4.1113`** (2026-11-13, on the maintainer's word, from the Templates session): `scripts/repo-conventions.cs` and `scripts/release-target.cs` are that release's, byte for byte. `resolve` now refuses a version below the newest nuget.org lists for the id, unless nuget.org already lists it (a re-run); tried against nuget.org, whose newest is `2026.4.1031`: `v2026.4.1113` resolves, `v2026.4.1031` passes as a re-run, `v2026.4.1030` and `v2026.3.702` are refused with the floor message. `check` now also asks for the `Bennewitz.Ninja.CodeQuality` pin, which is raised from `2026.4.1104` to `2026.4.1111`, every rule at its default, the family's decision of 2026-11-10: the analyzer loads into both compilations here and reports nothing. The new floor is an invariant row in `AGENTS.md` and is named in `scripts/AGENTS.md` and `release.yml`. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. The sync to `2026.4.1111` brought the checks that `packages.push` resolves through `scripts/release-target.cs` and that `Bennewitz.Ninja.AssemblyQuality` is pinned. The catch-up brought `scripts/release-target.cs` and the template's `release.yml`, `docs/publishing.md`, and the `Packaging` and `AssemblyQuality` tests ported to MSTest; `NUGET_USER` is a repository variable (`JanusMael`), not a secret, so a 401 shows the name it tried, and the old secret is deleted. The first blank-version preflight, run `43050490199`, logged in and published nothing. `Microsoft.VisualStudio.Threading.Analyzers` 18.12.1 is referenced privately with only `VSTHRD101` and `VSTHRD110` on, the family's decision of 2026-11-03. Nothing the package ships changes, so no release follows from any of these syncs |
+| `main` | **Ahead of `v2026.4.1202` (at `ab7f1f1`), with a release deliberately held.** The stamp-spread measurement of 2026-12-03 landed in `docs/MultiProjectBuildTimestamps.md`, which is **packed**, so it reaches consumers at the next release and not before — the maintainer's decision, recorded below: the published document already carries the right guidance, so nothing is at risk waiting. `Harnesses/` is new, holds the measurement harness, and is **not run by CI**. Otherwise: [`plans/00003`](plans/00003-a-stamp-carries-its-own-zone.md) is approved, frozen (`fc78ace`, the plan alone) and **done to its last step**, the release verified on the feed and by an install rather than from the green run. **`v2026.4.1124` is at `c05e00b`**, which that tag points at. Everything from `d5549c6` to `c05e00b` is `plans/00002` plus the stamp-spread corrections to `docs/MultiProjectBuildTimestamps.md`, settled in `e3f75e2` after being wrong three times. **History below, kept because it records what was synced from Bennewitz.Ninja.Templates and verified at the time.** `v2026.4.1116` itself is `plans/00001`. **Before that release** came the syncs to Bennewitz.Ninja.Templates `2026.4.1103`, `2026.4.1111`, `2026.4.1113` and `2026.4.1114`, and the catch-up with the bbpkg template of 2026-11-11 (JanusMael/Bennewitz.Ninja.AutoVersioning#10). **The sync to `2026.4.1114`** (2026-11-16, on the maintainer's word, from the Templates session): `Bennewitz.Ninja.CodeQuality` is raised from `2026.4.1111` to `2026.4.1113`, whose `BNCQ1009` and `BNCQ3001` now follow a delegate held in a local to its body; the restore resolves `2026.4.1113`, and the analyzer loads into both compilations and reports nothing. `docs/publishing.md` takes the template's version-floor sentences under "Choosing the version" and its two floor rows in the failure table. The scripts did not change in that release, and `scripts/repo-conventions.cs` and `scripts/release-target.cs` still match the template by SHA-256. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. **The sync to `2026.4.1113`** (2026-11-13, on the maintainer's word, from the Templates session): `scripts/repo-conventions.cs` and `scripts/release-target.cs` are that release's, byte for byte. `resolve` now refuses a version below the newest nuget.org lists for the id, unless nuget.org already lists it (a re-run); tried against nuget.org, whose newest is `2026.4.1031`: `v2026.4.1113` resolves, `v2026.4.1031` passes as a re-run, `v2026.4.1030` and `v2026.3.702` are refused with the floor message. `check` now also asks for the `Bennewitz.Ninja.CodeQuality` pin, which is raised from `2026.4.1104` to `2026.4.1111`, every rule at its default, the family's decision of 2026-11-10: the analyzer loads into both compilations here and reports nothing. The new floor is an invariant row in `AGENTS.md` and is named in `scripts/AGENTS.md` and `release.yml`. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. The sync to `2026.4.1111` brought the checks that `packages.push` resolves through `scripts/release-target.cs` and that `Bennewitz.Ninja.AssemblyQuality` is pinned. The catch-up brought `scripts/release-target.cs` and the template's `release.yml`, `docs/publishing.md`, and the `Packaging` and `AssemblyQuality` tests ported to MSTest; `NUGET_USER` is a repository variable (`JanusMael`), not a secret, so a 401 shows the name it tried, and the old secret is deleted. The first blank-version preflight, run `43050490199`, logged in and published nothing. `Microsoft.VisualStudio.Threading.Analyzers` 18.12.1 is referenced privately with only `VSTHRD101` and `VSTHRD110` on, the family's decision of 2026-11-03. Nothing the package ships changes, so no release follows from any of these syncs |
 | Plans | `plans/` exists, with its own `AGENTS.md` and `CLAUDE.md` and a row in `AGENTS.md`'s Layout table. `scripts/repo-conventions.cs` counts untracked files, so those two are needed the moment the directory exists on disk, before anything in it is committed |
 | CI | green |
 
@@ -360,64 +360,94 @@ so whatever is in it survives everything else.
 `Directory.Build.props.template` and the `BNAV04` message still describe one setup — three properties
 required and three optional, unchanged, there being nothing new for a consumer to set.
 
-### Projects slow to compile, measured — 2026-12-03
+### What widens the stamp spread, measured — 2026-12-03
 
-✅ **Closes the one gap the section above admitted, and the last unmeasured claim in
-`docs/MultiProjectBuildTimestamps.md`** — which matters more than an internal note would, because
-that document is packed into the package.
+✅ **Closes the last unmeasured claim in `docs/MultiProjectBuildTimestamps.md`**, which is packed
+into the package and therefore consumer-facing. ⚠ **The first edition of this record was itself
+wrong, in this document's signature way — load-dependent seconds reported without their condition.
+What is below is the corrected version; the arc is kept because it is the lesson.**
 
-⛔ **Project count was held at 13 in every cell.** Count is the variable the document's three
-earlier editions each generalised past, so varying it again would have proved nothing. SDK 11.0.100,
-Release, 16 logical cores, 5 builds per cell, every build forced cold (`obj\Release` and
-`bin\Release` deleted, which also stops a stale `editorconfig` being read as this build's stamp;
-`project.assets.json` sits above `Release\` so the restore survives). Slow projects compile ~9,200
-lines of generic, LINQ-heavy source each. Read from `build_property.BuildTimestamp` in each
-project's own `GeneratedMSBuildEditorConfig.editorconfig` — the only surface carrying **seconds**,
-which `AutoVersion` (`HHmm`) and the assembly version do not.
+**The question.** The 150-project measurement of 2026-11-17 used one-type projects, so what it
+measured was the duration of *evaluation*. Whether projects slow to **compile** behave differently
+was never tested.
 
-| Shape | Source | Mode | Wall | Distinct | Spread | Crossed a minute |
-|---|---|---|---|---|---|---|
-| star, depth 2 | trivial | default | 2–7 s | 1 | 0 s | 0 of 5 |
-| star, depth 2 | slow | default | 11–17 s | 1–2 | **0–1 s** | 0 of 5 |
-| **chain, depth 13** | slow | default | **33–37 s** | 1–2 | **0–1 s** | 0 of 5 |
-| star, depth 2 | trivial | `-m:1` | 4–6 s | 5–6 | 4–5 s | 0 of 4 |
-| star, depth 2 | slow | `-m:1` | 25–35 s | **12–13** | **23–32 s** | **3 of 5** |
+**The design.** Project count held at **13 in every cell** — count being the variable three editions
+of that passage each generalised past — with graph shape (star of depth 2, chain of depth 13),
+source weight (trivial, ~9,200 lines of generic LINQ-heavy source) and build mode (default, `-m:1`)
+as the axes. SDK 11.0.100, Release, 16 logical cores. Every build forced cold by deleting
+`obj\Release` and `bin\Release`, which both makes the compile happen and stops a stale
+`editorconfig` being read as this build's stamp. Read from `build_property.BuildTimestamp`, the only
+surface carrying **seconds**.
 
-⭐ **The chain row is what makes this attributable, and it was added to answer an objection to my
-own result.** The star is depth 2, so a parallel build has everything to evaluate up front and of
-course compile time cannot push later evaluations later — a result from that shape alone would have
-been exactly the "generalised past its configuration" failure this passage has suffered three times.
-The chain of 13 forbids any two compiles overlapping, so its build is serialised by its own
-dependency graph: **33–37 s of wall time against the `-m:1` cell's 25–35 s, and 0–1 s of spread
-against 23–32 s — near-identical duration, about thirtyfold the spread.**
-
-📏 **So the mechanism is settled, and it is neither duration nor depth.** What separates the stamps
-is whether evaluation is serialised behind building, which only `-m:1` does. Under default
-parallelism MSBuild sweeps the graph before compiling, at any depth, and compile time never reaches
-the stamp. The model that follows: **parallel spread scales with project count alone** (0–1 s at 13,
-1–11 s at 150), **`-m:1` spread is roughly the build's whole wall time** and so scales with count
-and per-project compile time together.
-
-⚠ **The consequence worth acting on:** `-m:1` is what a CI build often passes for attributable
-logs, and CI is where the artifact leaves the machine. Minute crossings went from marginal to
-majority — **3 of 5 here against 2 of 25** for the 150-project parallel build.
-
-⚠ **One cell is quoted short and says so.** The trivial `-m:1` cell's first build was a 30 s / 28 s
-outlier against 4–6 s for the other four; **its cause was not established and is not guessed at**,
-so that row's steady state is taken from the four and the one crossing it produced is excluded
-rather than averaged in. It does not bear on the comparison, the slow `-m:1` cell having exceeded
-even the outlier on every build.
-
-⛔ **No forced delay was used, and that is the point of the design.** `plans/00001`'s 4-second
+⛔ **No forced delay, and that is the design rather than a preference.** `plans/00001`'s 4-second
 `Exec` delay "could not separate them" across 6 builds, and the reason generalises: a delay
-postpones a project's *build* while the stamp is taken at its *evaluation*, so it measures nothing
-about this question. Only real source Roslyn must bind will do.
+postpones a project's *build* while the stamp is taken at its *evaluation*.
 
-**The harness is in the session scratchpad, not committed** — a fixture generator (`gen.py`, with a
-`--chain` shape), a measurement script that refuses a build where fewer than every project reported,
-and two shell runners. Same precedent as the 150-project harness of 2026-11-17, which was also not
-kept. ⚠ **Whether it should be committed is the maintainer's call**: it would be the only
-performance-measurement harness in the repository, and nothing in CI would run it.
+| Shape | Source | Mode | Machine | Wall | Distinct | Spread | Crossed |
+|---|---|---|---|---|---|---|---|
+| star | trivial | default | quiet | 2–7 s | 1 | **0 s** | 0 of 5 |
+| star | slow | default | quiet | 11–17 s | 1–2 | **0–1 s** | 0 of 5 |
+| chain | slow | default | quiet | 33–37 s | 1–2 | **0–1 s** | 0 of 5 |
+| **chain** | **slow** | **default** | **saturated** | **78–100 s** | 2 | **1 s** | 0 of 2 |
+| star | trivial | `-m:1` | quiet | 4–6 s | 5–6 | 4–5 s | 0 of 4 |
+| star | trivial | `-m:1` | saturated | 24–38 s | 11 | 21–35 s | 1 of 2 |
+| star | slow | `-m:1` | quiet | 25–35 s | 12–13 | 23–32 s | 3 of 5 |
+| star | slow | `-m:1` | saturated | 43–47 s | 12 | **39–44 s** | 2 of 2 |
+
+"Saturated" is other sessions on this machine holding the CPU at **100% with ~50 concurrent compiler
+processes**, measured with `Get-CimInstance Win32_Processor` rather than assumed.
+
+⭐ **Row four is the strongest line.** A **100-second** build, serialised by its own dependency
+chain so that no two of its 13 compiles overlap, on a machine with nothing left to give — and every
+project still stamped within **one second**. With the parallel rows above it, the spread held at
+0–1 s across wall times from **2 s to 100 s**, a fiftyfold range, while compile duration,
+dependency depth and machine load were each varied in turn.
+
+📏 **The two findings.** Under default parallelism MSBuild sweeps the whole graph before
+compiling, at any depth, so the spread is only how long that sweep takes — **project count alone**,
+and nothing about how long projects take to build can reach the stamp. Under `-m:1` evaluation is
+serialised behind each project's build, so **the spread is the build's wall time**, which it was in
+all four `-m:1` rows to within a few seconds.
+
+⚠ **The correction, and how it was caught.** The first edition of this section claimed compile
+duration "dominates" the `-m:1` spread, quoted the trivial `-m:1` cell at 4–5 s, and dismissed a
+30-second build in it as an unexplained outlier. Re-running the committed harness happened to fall
+while other sessions had the CPU at 100%, and the whole cell came back at 21–35 s — so **the
+discarded build was most likely the honest one, and the figures kept were the quiet case.** The
+right statement is that the `-m:1` spread equals the build's duration, so project count, compile
+time and machine load all widen it identically; compile duration is one input, not a special cause.
+**The absolute seconds in those rows are therefore not portable, and the document now says so.**
+
+⭐ **What the accident bought.** The saturated machine was a better experiment than a quiet one: it
+pushed a parallel build to 100 s and left the spread at 1 s, which no amount of extra load can
+explain away. The load-invariance of the parallel case is now the best-supported claim in the
+document.
+
+⚠ **The irony is the lesson, and it belongs here rather than in the document.** This passage's
+recurring failure is publishing numbers whose configuration was never stated, and the commit that
+set out to fix that (`663c76b`) did it again — naming count, shape, weight and mode while silently
+omitting machine load. **The axis you forget is the one that bites.** The harness now reports wall
+time beside every spread, which is what made the discrepancy visible within minutes.
+
+### Decisions taken 2026-12-03
+
+| Decision | Choice |
+|---|---|
+| Release the doc change as `v2026.4.1203`? | ⛔ **Hold for the next real release.** `v2026.4.1203` was available (the previous tag was made 2026-12-02 local, so the one-per-day rule was satisfied), but the only packed file that changed is this document, and the **published** version already tells consumers to pass `-p:BuildTimestamp` on Release and CI builds — the new section strengthens the reason rather than correcting an error, so nobody is at risk waiting |
+| Where the harness lives | **Committed as a new top-level `Harnesses/` directory**, overruling the recommendation to leave it in scratch. It therefore carries `AGENTS.md`, a `CLAUDE.md`, a Layout row and the `DefaultItemExcludes` entry below |
+| Relay to Bennewitz.Ninja.Templates | **The release and the new directory, not the measurement** — the first two are what it tracks and what touches conventions; the measurement is this package's own behaviour |
+
+⛔ **`Harnesses\**` is in the root csproj's `DefaultItemExcludes` although the directory holds no
+C#.** A harness *generates* consumer solutions, and a fixture left under the repository would arrive
+in the root project's `**/*.cs` glob with 13 projects' sources and their `obj\` directories — the
+`CS0579` case, from a direction nobody would look for it. `StampSpread/gen.py` also refuses an
+output path inside the repository.
+
+⚠ **That refusal's first negative control passed, which proved nothing**, and finding out why was
+worth more than the control: a *relative* path such as `Harnesses/StampSpread/fixture` was being
+silently relocated to temp instead of refused, so the guard was unreachable by the most likely
+mistake. It now refuses any relative path with separators and accepts only a bare name or an
+absolute path, and all four cases are exercised by hand.
 
 ### Step 7, as built
 

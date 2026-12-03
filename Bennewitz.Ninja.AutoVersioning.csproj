@@ -17,8 +17,14 @@
          ⛔ Abstractions\** is excluded as a directory and its SOURCES ARE LINKED BACK IN below. The
          glob must not take that project's obj\ with it: a nested project's intermediate output is
          not excluded automatically, and its generated assembly-attribute file would be compiled
-         here as well, failing with CS0579 duplicate attributes. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**;scripts\**;Abstractions\**;AssemblyInfo.InternalsVisibleTo*.cs</DefaultItemExcludes>
+         here as well, failing with CS0579 duplicate attributes.
+
+         ⛔ Harnesses\** is excluded although it holds no C# today. Its harnesses GENERATE consumer
+         solutions, and a fixture written under the repository would bring 13 projects' sources and
+         their obj\ directories into this glob - the CS0579 case above, arriving from a direction
+         nobody would look. StampSpread/gen.py refuses an output path inside the repository, and
+         this is the second line of defence; see Harnesses/AGENTS.md. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**;scripts\**;Abstractions\**;Harnesses\**;AssemblyInfo.InternalsVisibleTo*.cs</DefaultItemExcludes>
 
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
