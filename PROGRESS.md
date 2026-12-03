@@ -655,6 +655,43 @@ the empty case this file predicted. The hand-written body was in place within a 
 deliberately held back until the package existed, because a badge for an unpublished id renders as
 *invalid* on nuget.org's own rendering of that README.
 
+### Relayed to Bennewitz.Ninja.Templates, 2026-12-03 — ✅ accepted, landing upstream
+
+Sent `v2026.4.1202` and the new `Harnesses/` directory; deliberately **not** the stamp-spread
+measurement, which is this package's own behaviour rather than template material. Templates
+confirmed the release independently from the flat container, and the maintainer took both points
+into the next PR that touches the templates.
+
+⭐ **The finding that generalised was the root glob, and it is a checklist step rather than code.**
+`bbpkg` has no project at the repository root, so neither the template nor `repo-conventions.cs` had
+anything to widen — the wording that needed it is in Templates' own
+`docs/repository-conventions.md`, step 1 of "Bringing an existing repository in", which told a
+repository with a root project to exclude only `scripts\**`. It is being widened to cover **any
+top-level directory that holds *or generates* C# that is not the root project's source**, citing the
+`CS0579` case found here. ✅ **`repo-conventions.cs` does not change, so this repository's copy stays
+current** and no sync is pending on our side.
+
+⚠ **Their pin is five releases behind, and raising it crosses a breaking change** — checked here
+rather than assumed, and it is safe. The templates pin AutoVersioning **`2026.4.1031`** (verified:
+the root `Directory.Packages.props` and all five of `bbapi`, `bbavalonia`, `bbconsole`, `bbpkg`,
+`bbweb`), and the maintainer chose to raise it to `2026.4.1202` in that same PR. That jump crosses
+`v2026.4.1116`, which this file records as **a breaking change** — the Debug day-hold and `BNAV05`.
+Neither reaches them:
+
+- **`BNAV05` cannot fire.** It reports only where `BuildTimestamp` **is set** and does not parse, and
+  **nothing in Templates sets `BuildTimestamp` anywhere** — the only match in that repository is a
+  `PROGRESS.md` row about a link check. ⚠ Their own stated reason, that no template code *reads* the
+  build stamp, does not cover *setting* it, which is why this was worth checking separately.
+- **No rename exposure.** The `BAUTOVERSIONING` → `BNAV` rename shipped in `2026.3.928`, below their
+  current pin, so they are already on `BNAV` ids.
+
+So no warning was sent. ⭐ **Verifying beat warning**: the obvious message — "careful, that jump
+crosses a breaking change" — would have been true in the abstract and useless in fact, and it would
+have spent their attention on a risk that two greps ruled out.
+
+`Harnesses/` needs nothing from Templates: `check` conforms with it in place, and its documents are
+ours.
+
 ### Findings relayed to Bennewitz.Ninja.Templates, 2026-11-26 — ✅ done, not patched here
 
 ⛔ **`docs/publishing.md` is a copy of the template's**, so these went upstream; editing them here
