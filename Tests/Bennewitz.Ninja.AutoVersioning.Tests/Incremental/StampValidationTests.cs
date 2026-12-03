@@ -40,7 +40,7 @@ public sealed class StampValidationTests
     {
         using var fixture = FixtureConsumer.Create();
 
-        var log = fixture.Build("-p:BuildTimestamp=" + stamp);
+        var log = fixture.BuildExpectingFailure("-p:BuildTimestamp=" + stamp);
 
         StringAssert.Contains(log, "BNAV05", StringComparison.Ordinal,
             $"The generator should report BNAV05 for '{stamp}' rather than falling back to the clock in silence.");
@@ -61,7 +61,7 @@ public sealed class StampValidationTests
     {
         using var fixture = FixtureConsumer.Create();
 
-        var log = fixture.Build(
+        var log = fixture.BuildExpectingFailure(
             "-p:BuildTimestamp=20260230000000",
             "-p:GenerateAutoVersionedAssemblyInfo=false");
 

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Latest release | `v2026.4.1202` — **`plans/00003`: a stamp carries the zone it was built in.** The generator appends a `(UTC±hh:mm)` token to `AssemblyDescription`, `BuildVersion.TryGetFromFile` reads it back, and the new public `BuildVersion.BuildDateTimeZoneIsKnown` says whether the offset was recorded or assumed — before this, the readback returned `UTC+00:00` for every assembly while the generator was already writing the real offset into `DirectoryBuildInfo.BuildRelease`, so **the two halves of the package disagreed inside one assembly**. `TryGetFromFile`'s `[NotNull]` annotation (`e2f9b18`) ships in the same release, which is why both READMEs' examples lose their `version!`. ⭐ **Proved from outside**: a scratch consumer installing both published packages on a machine at `UTC-06:00` read `-06:00` back with the flag true, where the same exercise against `2026.4.1124` read `UTC+00:00` — see `## plans/00003`'s step 7. **Before this:** `v2026.4.1124` — **`plans/00002`: a second package id, `Bennewitz.Ninja.AutoVersioning.Abstractions`**, which makes `BuildVersion.TryGetFromFile` callable by a consumer for the first time. **Both ids published from the one tag, and verified against nuget.org rather than from the green run** — see `## plans/00002`'s step 7 for the timings and for what a real install proved. ⭐ The `403` that nothing could rule out in advance did not happen: the wildcard policy admitted a brand-new id. Nothing the generator computes or stamps changed; its packed `README.md` and `docs/MultiProjectBuildTimestamps.md` did. ⛔ **Do not read a green workflow as a release** — `v2026.4.1116` logged `Created` and `Your package was pushed` and still read `404` 17 minutes later, and a failed validation is indistinguishable from a slow one to anyone but the owner. Before this: `v2026.4.1116` was `plans/00001` (the Debug day-hold and `BNAV05`, **a breaking change**), listed 2026-11-17; `v2026.4.1031` the sync to Bennewitz.Ninja.Templates `2026.4.1031`; `v2026.3.928` the `BNAV` rename |
-| `main` | **Ahead of `v2026.4.1202` (at `ab7f1f1`), with a release deliberately held.** The stamp-spread measurement of 2026-12-03 landed in `docs/MultiProjectBuildTimestamps.md`, which is **packed**, so it reaches consumers at the next release and not before — the maintainer's decision, recorded below: the published document already carries the right guidance, so nothing is at risk waiting. `Harnesses/` is new, holds the measurement harness, and is **not run by CI**. Otherwise: [`plans/00003`](plans/00003-a-stamp-carries-its-own-zone.md) is approved, frozen (`fc78ace`, the plan alone) and **done to its last step**, the release verified on the feed and by an install rather than from the green run. **`v2026.4.1124` is at `c05e00b`**, which that tag points at. Everything from `d5549c6` to `c05e00b` is `plans/00002` plus the stamp-spread corrections to `docs/MultiProjectBuildTimestamps.md`, settled in `e3f75e2` after being wrong three times. **History below, kept because it records what was synced from Bennewitz.Ninja.Templates and verified at the time.** `v2026.4.1116` itself is `plans/00001`. **Before that release** came the syncs to Bennewitz.Ninja.Templates `2026.4.1103`, `2026.4.1111`, `2026.4.1113` and `2026.4.1114`, and the catch-up with the bbpkg template of 2026-11-11 (JanusMael/Bennewitz.Ninja.AutoVersioning#10). **The sync to `2026.4.1114`** (2026-11-16, on the maintainer's word, from the Templates session): `Bennewitz.Ninja.CodeQuality` is raised from `2026.4.1111` to `2026.4.1113`, whose `BNCQ1009` and `BNCQ3001` now follow a delegate held in a local to its body; the restore resolves `2026.4.1113`, and the analyzer loads into both compilations and reports nothing. `docs/publishing.md` takes the template's version-floor sentences under "Choosing the version" and its two floor rows in the failure table. The scripts did not change in that release, and `scripts/repo-conventions.cs` and `scripts/release-target.cs` still match the template by SHA-256. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. **The sync to `2026.4.1113`** (2026-11-13, on the maintainer's word, from the Templates session): `scripts/repo-conventions.cs` and `scripts/release-target.cs` are that release's, byte for byte. `resolve` now refuses a version below the newest nuget.org lists for the id, unless nuget.org already lists it (a re-run); tried against nuget.org, whose newest is `2026.4.1031`: `v2026.4.1113` resolves, `v2026.4.1031` passes as a re-run, `v2026.4.1030` and `v2026.3.702` are refused with the floor message. `check` now also asks for the `Bennewitz.Ninja.CodeQuality` pin, which is raised from `2026.4.1104` to `2026.4.1111`, every rule at its default, the family's decision of 2026-11-10: the analyzer loads into both compilations here and reports nothing. The new floor is an invariant row in `AGENTS.md` and is named in `scripts/AGENTS.md` and `release.yml`. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. The sync to `2026.4.1111` brought the checks that `packages.push` resolves through `scripts/release-target.cs` and that `Bennewitz.Ninja.AssemblyQuality` is pinned. The catch-up brought `scripts/release-target.cs` and the template's `release.yml`, `docs/publishing.md`, and the `Packaging` and `AssemblyQuality` tests ported to MSTest; `NUGET_USER` is a repository variable (`JanusMael`), not a secret, so a 401 shows the name it tried, and the old secret is deleted. The first blank-version preflight, run `43050490199`, logged in and published nothing. `Microsoft.VisualStudio.Threading.Analyzers` 18.12.1 is referenced privately with only `VSTHRD101` and `VSTHRD110` on, the family's decision of 2026-11-03. Nothing the package ships changes, so no release follows from any of these syncs |
+| `main` | **Ahead of `v2026.4.1202` (at `ab7f1f1`), with a release deliberately held.** The stamp-spread measurement of 2026-12-03 landed in `docs/MultiProjectBuildTimestamps.md`, which is **packed**, so it reaches consumers at the next release and not before — the maintainer's decision, recorded below: the published document already carries the right guidance, so nothing is at risk waiting. `Harnesses/` is new, holds the measurement harness, and is **not run by CI**. ⛔ **Two silent consumer-facing holes were closed the same day**, one of them not the one being looked for: `FixtureConsumer` never read the consumer build's exit code, so tests passed against a build that failed to compile — and `Contract/ShippedMSBuildFilesTests` now pairs the two shipped MSBuild files against the generator in under a second. **133 tests, from 129.** Nothing the package ships changed, so no release follows. Otherwise: [`plans/00003`](plans/00003-a-stamp-carries-its-own-zone.md) is approved, frozen (`fc78ace`, the plan alone) and **done to its last step**, the release verified on the feed and by an install rather than from the green run. **`v2026.4.1124` is at `c05e00b`**, which that tag points at. Everything from `d5549c6` to `c05e00b` is `plans/00002` plus the stamp-spread corrections to `docs/MultiProjectBuildTimestamps.md`, settled in `e3f75e2` after being wrong three times. **History below, kept because it records what was synced from Bennewitz.Ninja.Templates and verified at the time.** `v2026.4.1116` itself is `plans/00001`. **Before that release** came the syncs to Bennewitz.Ninja.Templates `2026.4.1103`, `2026.4.1111`, `2026.4.1113` and `2026.4.1114`, and the catch-up with the bbpkg template of 2026-11-11 (JanusMael/Bennewitz.Ninja.AutoVersioning#10). **The sync to `2026.4.1114`** (2026-11-16, on the maintainer's word, from the Templates session): `Bennewitz.Ninja.CodeQuality` is raised from `2026.4.1111` to `2026.4.1113`, whose `BNCQ1009` and `BNCQ3001` now follow a delegate held in a local to its body; the restore resolves `2026.4.1113`, and the analyzer loads into both compilations and reports nothing. `docs/publishing.md` takes the template's version-floor sentences under "Choosing the version" and its two floor rows in the failure table. The scripts did not change in that release, and `scripts/repo-conventions.cs` and `scripts/release-target.cs` still match the template by SHA-256. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. **The sync to `2026.4.1113`** (2026-11-13, on the maintainer's word, from the Templates session): `scripts/repo-conventions.cs` and `scripts/release-target.cs` are that release's, byte for byte. `resolve` now refuses a version below the newest nuget.org lists for the id, unless nuget.org already lists it (a re-run); tried against nuget.org, whose newest is `2026.4.1031`: `v2026.4.1113` resolves, `v2026.4.1031` passes as a re-run, `v2026.4.1030` and `v2026.3.702` are refused with the floor message. `check` now also asks for the `Bennewitz.Ninja.CodeQuality` pin, which is raised from `2026.4.1104` to `2026.4.1111`, every rule at its default, the family's decision of 2026-11-10: the analyzer loads into both compilations here and reports nothing. The new floor is an invariant row in `AGENTS.md` and is named in `scripts/AGENTS.md` and `release.yml`. Measured as CI runs it: the build with warnings as errors, 0 warnings, 55 of 55 tests, pack, `assert-packages`, and `check` conforms. The sync to `2026.4.1111` brought the checks that `packages.push` resolves through `scripts/release-target.cs` and that `Bennewitz.Ninja.AssemblyQuality` is pinned. The catch-up brought `scripts/release-target.cs` and the template's `release.yml`, `docs/publishing.md`, and the `Packaging` and `AssemblyQuality` tests ported to MSTest; `NUGET_USER` is a repository variable (`JanusMael`), not a secret, so a 401 shows the name it tried, and the old secret is deleted. The first blank-version preflight, run `43050490199`, logged in and published nothing. `Microsoft.VisualStudio.Threading.Analyzers` 18.12.1 is referenced privately with only `VSTHRD101` and `VSTHRD110` on, the family's decision of 2026-11-03. Nothing the package ships changes, so no release follows from any of these syncs |
 | Plans | `plans/` exists, with its own `AGENTS.md` and `CLAUDE.md` and a row in `AGENTS.md`'s Layout table. `scripts/repo-conventions.cs` counts untracked files, so those two are needed the moment the directory exists on disk, before anything in it is committed |
 | CI | green |
 
@@ -1238,6 +1238,90 @@ touches `BuildDateTime`, so the new member leaves the published comparer untouch
 record's own equality, so adding a field broke nothing: every `Equals` in the suite is the
 comparer's. And `AnalyzerReleases.Unshipped.md` holds only its header comments, so the release
 checklist's row move does not apply and the tag date carries no obligation from it.
+
+## Two unguarded invariants, measured and closed — 2026-12-03
+
+✅ **Closed the two `AGENTS.md` invariants whose "Guarded by" column read *Nothing automated* and
+could be guarded at all.** 129 tests → 133. ⛔ **But the headline is what the measurement found on
+the way**, which was not the missing guard: `FixtureConsumer` never read the consumer build's exit
+code, so tests could and did pass against a consumer build that failed to compile.
+
+### What was measured, and why that way
+
+The invariant at issue — *every attribute `AssemblyInfoTemplate` emits that the SDK also generates
+is suppressed in `Build.targets`* — fails as `CS0579` **in the consumer's compilation**, never in
+ours. So it was tested the only honest way: by mutation. `AssemblyInfoSyntaxFactory` already carries
+a finished `Manifest.Title` builder that the template does not call, and `AssemblyTitle` is one the
+SDK generates by default, so wiring it into `GetAttributeList` is both the most natural future change
+to that file and a guaranteed break. ⭐ **Three things fell out, and only the first was expected.**
+
+| Finding | Measured |
+|---|---|
+| The mutation breaks every consumer | `error CS0579: Duplicate 'AssemblyTitle' attribute`, `CoreCompile` **FAILED**, in `Core.csproj` of the fixture |
+| ⛔ **Tests passed against that failed build** | `StampValidationTests.AWellFormedStamp_ReportsNothing` passed, and so did **all fourteen** `AssemblyInfoTemplateTests` |
+| The suite as a whole did notice | **7 of 129** went red — so the invariant was *not* unguarded, and the `AGENTS.md` row was wrong |
+| ⚠ But it could not say why | The seven failures read "Leaf and the two projects it references should each reach a decision. Decided: `Core.csproj`" and "The fixture build produced no `Leaf.dll`". **Not one named `CS0579`, the attribute, or the template** |
+
+⛔ **The cause: `Run` returned the log and never looked at `process.ExitCode`.** Every `FIXTURE-*`
+value these tests parse is written by a target with `BeforeTargets="CoreCompile"` — *before* the
+compiler runs — so a build that dies in `CoreCompile` still emits every string the assertions look
+for, and `ReadReportedValue` finds its value in a log from a build that produced no assembly.
+
+⭐ **The sharpest edge is the inner loop this repository recommends.** `Tests/AGENTS.md` tells a
+maintainer to narrow a run with `--filter`, because the suite takes minutes. A filtered run of either
+blind test is **green while CI is red** — which is the worst shape a test can have, since it is
+consulted precisely when someone is iterating.
+
+### What landed
+
+| Change | Effect |
+|---|---|
+| `FixtureConsumer.Run` / `Build` assert exit code 0, via a private `Invoke` | A consumer build that fails now fails the test, with the log's `error` lines and the command in the message |
+| `BuildExpectingFailure`, used by the two `StampValidationTests` cases that must fail | `BNAV05` is `DiagnosticSeverity.Error` and the `Build.props` reporter is an `<Error>`, so those two builds *must* come back non-zero. Naming it keeps them distinguishable from a blind test |
+| `Contract/ShippedMSBuildFilesTests`, four tests | Both file contracts, both directions, in **under a second** |
+
+The new tests read the **generated syntax tree**, not the template's source, so what is checked is the
+emitted result rather than a restatement of how it was built. `AssemblyMetadata` is allowlisted with
+its reason: it is `AllowMultiple = true`, so it cannot collide.
+
+### Every new guard proven red by mutation
+
+⚠ **A guard that has never failed is a guess.** Each was driven red deliberately, and the message
+it produced is the point — compare any of these with "Decided: `Core.csproj`" above.
+
+| Mutation | Result |
+|---|---|
+| `.Title(product)` in `GetAttributeList` | `AWellFormedStamp_ReportsNothing` now **fails**, naming `AutoVersionedAssemblyInfo.g.cs(13,12): error CS0579: Duplicate 'AssemblyTitle' attribute` and the command |
+| the same | `Every_emitted_attribute_is_suppressed_in_the_shipped_targets` fails in **112 ms**: "add `<GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>` to Build.targets in this same change" |
+| `<GenerateAssemblyTitleAttribute>false</...>` with nothing emitting it | `Nothing_is_suppressed_that_the_generator_does_not_emit` fails in **28 ms** |
+| `CompilerVisibleProperty Include="NobodyReadsThis"` | `Every_compiler_visible_property_is_read_by_the_generator` fails in **26 ms** |
+| `CopyrightHolder` removed from `Build.props` | `Every_property_the_generator_reads_is_compiler_visible` fails in **2 ms**: the generator "will read it as absent and take its default, in silence, in every consumer" |
+
+⚠ **One direction could not be driven red, and the reason is a guard that already existed.**
+Demoting `BNAV05` to a warning — the way `BuildExpectingFailure`'s own assertion would be reached —
+does not compile: `RS2001` refuses a severity change without a release-tracking row. So that half is a
+**backstop over release tracking, not the primary guard**, and is recorded as such rather than
+claimed.
+
+### The trap this leaves behind, deliberately
+
+⚠ **`AssemblyInfoSyntaxFactory` carries five finished builders the template never calls** —
+`Title`, `Trademark`, `DefaultAlias`, `Culture`, `Flags`. They are not dead weight to be removed on
+sight; they are the factory's surface. But `AssemblyTitle` is SDK-generated, so calling that one is a
+one-line change that breaks every consumer, and `Syntax/AGENTS.md` now says so at the point of use.
+
+### The property pairing had no expensive half at all
+
+⛔ **This is the one that justified the work even though nothing is wrong today** (verified: 8
+declared, 8 read, matching exactly). A `CompilerVisibleProperty` that stops matching the generator's
+`build_property.*` key produces **no error anywhere**: `TryGetValue` returns false, the generator
+takes its default — the clock for a timestamp, `"Release"` for a configuration, `null` for a company
+— and the consumer ships a value nobody chose. No build fails, so no fixture build can catch it. The
+contract test is the only thing that can.
+
+✅ **No release follows.** Nothing the package ships changed: `Build.props` and `Build.targets` are
+byte-identical to `v2026.4.1202`'s, and the work is confined to `Tests/` and three `AGENTS.md` files.
+The release held on 2026-12-03 for `docs/MultiProjectBuildTimestamps.md` is unaffected.
 
 ## Open
 

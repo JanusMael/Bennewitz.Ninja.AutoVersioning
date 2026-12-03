@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Bennewitz.Ninja.AutoVersioning.SourceGenerators;
 
 namespace Bennewitz.Ninja.AutoVersioning.Tests.Incremental;
@@ -68,11 +69,57 @@ internal sealed class FixtureConsumer : IDisposable
     }
 
     /// <summary>
-    /// Runs <c>dotnet</c> over the fixture and returns everything it wrote. Node reuse is off so no
-    /// state survives between builds, and a single node keeps the log sequential, which is what makes
-    /// a decision attributable to the project whose header preceded it.
+    /// Runs <c>dotnet</c> over the fixture and returns everything it wrote, failing the test unless
+    /// the invocation succeeded. Node reuse is off so no state survives between builds, and a single
+    /// node keeps the log sequential, which is what makes a decision attributable to the project
+    /// whose header preceded it.
     /// </summary>
-    internal string Run(string verb, string target, params string[] extraArguments)
+    internal string Run(string verb, string target, params string[] extraArguments) =>
+        Invoke(verb, target, mustSucceed: true, extraArguments);
+
+    /// <summary>
+    /// Builds the whole fixture solution, which must succeed.
+    /// </summary>
+    internal string Build(params string[] extraArguments) =>
+        Invoke("build", Solution, mustSucceed: true, extraArguments);
+
+    /// <summary>
+    /// Builds the whole fixture solution, which must <b>fail</b> — for the two cases that exist to
+    /// prove a malformed <c>BuildTimestamp</c> is refused rather than accepted.
+    /// </summary>
+    /// <remarks>
+    /// ⛔ <b>Naming the expected outcome is not ceremony; it is the whole guard.</b> Both reporters
+    /// are errors — <c>BNAV05</c> is <c>DiagnosticSeverity.Error</c> and the <c>Build.props</c>
+    /// reporter is an <c>&lt;Error&gt;</c> task — so these two builds must come back non-zero. If
+    /// one ever succeeds, the refusal silently stopped working and the assertions below it would
+    /// still find their strings in the log.
+    /// </remarks>
+    internal string BuildExpectingFailure(params string[] extraArguments) =>
+        Invoke("build", Solution, mustSucceed: false, extraArguments);
+
+    /// <summary>
+    /// Runs <c>dotnet</c> over the fixture and holds it to <paramref name="mustSucceed" />.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// ⛔ <b>The exit code is checked here because nothing above it can.</b> Every <c>FIXTURE-*</c>
+    /// value these tests read is reported by a target with <c>BeforeTargets="CoreCompile"</c>, so it
+    /// is printed <b>before</b> the compiler runs: a consumer build that dies in <c>CoreCompile</c>
+    /// still writes every string the assertions look for, and the test passes.
+    /// </para>
+    /// <para>
+    /// ⚠ <b>Measured 2026-12-03</b>, by wiring the already-written <c>AssemblyTitle</c> builder into
+    /// <c>AssemblyInfoTemplate</c> — the most natural future change to that file, and one the SDK
+    /// also generates. The fixture consumer failed with <c>CS0579 Duplicate 'AssemblyTitle'</c>, and
+    /// <c>AWellFormedStamp_ReportsNothing</c> passed anyway, as did all fourteen
+    /// <c>AssemblyInfoTemplateTests</c>. Seven other tests did go red, so the suite as a whole
+    /// noticed — but with messages about undecided projects and a missing <c>Leaf.dll</c> that name
+    /// neither the compiler error nor its cause. ⭐ <b>That is the cost this pays down:</b> the
+    /// inner loop the project's own <c>Tests/AGENTS.md</c> recommends is <c>--filter</c>, and a
+    /// filtered run of a blind test is green while CI is red.
+    /// </para>
+    /// </remarks>
+    private string Invoke(string verb, string target, bool mustSucceed, string[] extraArguments)
     {
         var arguments = new List<string> { verb, target, "-v:detailed", "-nodeReuse:false", "-m:1" };
         arguments.AddRange(extraArguments);
@@ -103,10 +150,50 @@ internal sealed class FixtureConsumer : IDisposable
         output.Append(process.StandardError.ReadToEnd());
         process.WaitForExit();
 
-        return output.ToString();
+        var log = output.ToString();
+        var command = "dotnet " + verb + " " + string.Join(' ', extraArguments);
+
+        if (mustSucceed && process.ExitCode != 0)
+        {
+            Assert.Fail(
+                $"The fixture consumer build failed (exit code {process.ExitCode}), so whatever this "
+                + "test read next came from a build that never finished compiling. Reported errors:"
+                + Environment.NewLine + Errors(log)
+                + Environment.NewLine + "The command was: " + command);
+        }
+
+        if (!mustSucceed && process.ExitCode == 0)
+        {
+            Assert.Fail(
+                "The fixture consumer build SUCCEEDED, and this test exists because it must fail: a "
+                + "malformed BuildTimestamp has to be refused rather than accepted. The command was: "
+                + command);
+        }
+
+        return log;
     }
 
-    internal string Build(params string[] extraArguments) => Run("build", Solution, extraArguments);
+    /// <summary>
+    /// The error lines of a build log, which is what makes a failure here diagnosable rather than a
+    /// wall of <c>-v:detailed</c> output.
+    /// </summary>
+    private static string Errors(string log)
+    {
+        string[] errors =
+        [
+            .. log.Split('\n')
+                .Select(line => line.Trim())
+                .Where(line =>
+                    line.Contains(": error ", StringComparison.Ordinal)
+                    || line.StartsWith("error ", StringComparison.Ordinal))
+                .Distinct(StringComparer.Ordinal)
+                .Take(10)
+        ];
+
+        return errors.Length == 0
+            ? "  (nothing in the log matched an MSBuild or compiler error line.)"
+            : string.Join(Environment.NewLine, errors.Select(error => "  " + error));
+    }
 
     /// <summary>
     /// Reads a property by evaluation alone — <c>dotnet msbuild -getProperty</c> runs no target, so
