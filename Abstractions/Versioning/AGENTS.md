@@ -40,6 +40,13 @@ supported API of the `.Abstractions` package. The frozen plan is not edited — 
 the reversal. Its hashing tooling, `../Hashing/`, stays `internal`: the comparer is published, the
 machinery behind it is not.
 
+⭐ **`BuildVersion.BuildDateTimeZoneIsKnown` is the one member added since publication**
+(`plans/00003`, approved 2026-12-02). A stamp records `MMdd` and `HHmm` and **no zone**, so
+without it a consumer cannot tell an offset the build recorded from one this type assumed — and
+`ToUniversalTime()` on an assumed one is wrong by the build machine's offset. ⛔ Unremovable from
+here on, like everything else public in this assembly; the maintainer reopened `plans/00003`
+decision 5 for it knowing that.
+
 ## Rules
 
 | Rule | Why | Guarded by |

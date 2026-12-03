@@ -31,14 +31,36 @@ var assembly = new FileInfo(typeof(Thing).Assembly.Location);
 
 if (BuildVersion.TryGetFromFile(assembly, out var version))
 {
-    Console.WriteLine(version!.Version);       // 2026.4.1119.1613
-    Console.WriteLine(version.BuildDateTime);  // 2026-11-19 16:13 +00:00
-    Console.WriteLine(version.BuildTime);      // culture-invariant, safe to embed
+    Console.WriteLine(version.Version);                   // 2026.4.1119.1613
+    Console.WriteLine(version.BuildDateTime);             // 2026-11-19 16:13 -06:00
+    Console.WriteLine(version.BuildDateTimeZoneIsKnown);  // True
+    Console.WriteLine(version.BuildTime);                 // culture-invariant, safe to embed
 }
 ```
 
 `TryGetFromFile` returns `false` rather than throwing for a version it does not recognise — an
 unstamped `1.0.0.0`, or a month of 13 — so it is safe to call on any assembly.
+
+### The zone, and when to trust it
+
+A stamp records a month, a day, an hour and a minute — and **no time zone**. So `BuildDateTime`
+needs one from somewhere, and an assembly stamped by this package carries the offset its build
+machine ran at, written into the assembly's version resource and read back from there.
+
+⛔ **`BuildDateTimeZoneIsKnown` is how you tell a recorded zone from an assumed one.** Where no zone
+was recorded, `BuildDateTime` reports the stamped digits with a zero offset — which is a guess, and
+wrong by the build machine's offset for every build that did not happen at UTC. Check the flag
+before converting:
+
+```csharp
+if (version.BuildDateTimeZoneIsKnown)
+{
+    var builtAtUtc = version.BuildDateTime.ToUniversalTime();
+}
+```
+
+It is `false` for every assembly stamped before this was added, and for any file whose zone is
+absent or unreadable. The stamped date and time themselves are unaffected either way.
 
 ### In a test
 
@@ -49,7 +71,7 @@ public void TheBuiltAssembly_CarriesThisBuildsStamp()
     var assembly = new FileInfo(typeof(Thing).Assembly.Location);
 
     Assert.IsTrue(BuildVersion.TryGetFromFile(assembly, out var version));
-    Assert.AreEqual(DateTimeOffset.Now.Date, version!.BuildDateTime.Date);
+    Assert.AreEqual(DateTimeOffset.Now.Date, version.BuildDateTime.Date);
 }
 ```
 

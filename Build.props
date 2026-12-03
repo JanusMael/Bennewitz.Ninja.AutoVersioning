@@ -49,6 +49,11 @@
     this with DateTimeStyles.AssumeLocal, so a UTC timestamp (e.g. `date -u`) would be
     misinterpreted unless that machine's local zone is already UTC.
 
+    That offset is RECORDED into the assembly and read back by BuildVersion.TryGetFromFile, so
+    on a machine that is not at UTC a UTC timestamp does not merely shift the digits: it labels
+    them with a zone they were never in, and the assembly then reports that zone as recorded
+    rather than assumed.
+
     The Condition below protects a value already set earlier in evaluation (e.g. in the
     consumer's own Directory.Build.props) from being clobbered by this default. A command-line
     override is separately protected by MSBuild's own global-property semantics — a global

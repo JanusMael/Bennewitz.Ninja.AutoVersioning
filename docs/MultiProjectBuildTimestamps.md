@@ -28,6 +28,8 @@ In a large solution, the build reaches its later projects long after its earlier
 
 If you override `BuildTimestamp` yourself (CI or `Build.ps1.template`), capture it as **local time on the same machine that runs the build** — the generator parses it with `DateTimeStyles.AssumeLocal`, so a UTC timestamp (e.g. `date -u`) would be misinterpreted unless that machine's local zone is already UTC. This is a non-issue for the shipped script and README examples, which are already local-time end to end; it only matters if you hand-roll a custom override.
 
+⛔ **That offset is recorded into the assembly**, and `BuildVersion.TryGetFromFile` reads it back. So on a machine that is not at UTC, a UTC timestamp does not merely shift the stamped digits — it labels them with a zone they were never in, and the assembly then reports that zone as recorded rather than assumed. The companion library exposes `BuildDateTimeZoneIsKnown` to distinguish the two, and it cannot tell you that a *recorded* zone was the wrong one.
+
 ## Why Debug holds its stamp to the day
 
 A stamp is an input to compilation, so a new stamp is a reason to compile. The generator writes it into the assembly, which means MSBuild writes it into `obj/…/<project>.GeneratedMSBuildEditorConfig.editorconfig`, which `CoreCompile` counts among its inputs — and a recompiled project produces a new reference assembly, which is an input to every project referencing it. A fresh stamp on every build therefore rebuilds the whole graph every time, whether or not a line of code changed.
